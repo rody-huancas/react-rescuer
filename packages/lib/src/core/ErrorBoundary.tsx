@@ -126,8 +126,12 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
   private sessionId = DEFAULT_SESSION_ID;
   private pendingResetTimer: ReturnType<typeof setTimeout> | null = null;
 
+  // componentWillUnmount() {
+  //   if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
+  // }
+
   componentWillUnmount() {
-    if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
+    this.clearRetryTimer();
   }
 
   componentDidUpdate(prevProps: ErrorBoundaryProps<E>) {
@@ -183,6 +187,27 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
     this.props.onError?.(error, errorInfo, errorContext);
   }
 
+  private clearRetryTimer = (): void => {
+    if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
+    this.pendingResetTimer = null;
+  };
+
+  private reset = (reason: ResetReason): void => {
+    this.clearRetryTimer();
+
+    this.props.onReset?.({ reason });
+
+    maybeDispatchResetEvent(this.sessionId);
+
+    this.setState({
+      error       : null,
+      errorInfo   : null,
+      errorContext: null,
+      retryCount  : reason === "retry" ? this.state.retryCount : 0,
+    });
+  };
+
+  /*
   private reset(reason: ResetReason) {
     if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
     this.pendingResetTimer = null;
@@ -197,6 +222,7 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
       retryCount  : reason === "retry" ? this.state.retryCount: 0,
     });
   }
+  */
 
   private scheduleRetry(delayMs: number) {
     if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
