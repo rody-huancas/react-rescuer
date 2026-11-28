@@ -186,6 +186,49 @@ test('se recupera después de reset', () => {
 
 ## Testear con recovery
 
+Retries are scheduled automatically with `setTimeout`, so use fake timers and advance them. Don't call `tb.reset()` to simulate retries: it calls `resetError`, which is a manual reset (reason `'imperative'`) and sets `retryCount` back to `0`.
+
+```tsx
+import { act, render } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+test('calls onMaxRetriesReached once after retries are exhausted', () => {
+  const onMaxRetriesReached = vi.fn()
+
+  const tb = createTestBoundary({
+    recovery: {
+      maxRetries: 2,
+      retryDelay: 100,
+      onMaxRetriesReached,
+    },
+  })
+
+  render(
+    <tb.Boundary>
+      <Bomb />
+    </tb.Boundary>
+  )
+
+  expect(tb).toHaveCaughtError()
+
+  // Each automatic retry runs after retryDelay; advance one at a time
+  act(() => { vi.advanceTimersByTime(100) }) // retry 1 → throws again
+  act(() => { vi.advanceTimersByTime(100) }) // retry 2 → throws again, maxRetries reached
+
+  expect(onMaxRetriesReached).toHaveBeenCalledTimes(1)
+  expect(tb).toHaveCaughtError() // the fallback stays visible
+})
+```
+
+<!--
 ```tsx
 import { vi } from 'vitest'
 
@@ -215,6 +258,7 @@ test('llama onMaxRetriesReached tras agotar reintentos', () => {
   expect(onMaxRetriesReached).toHaveBeenCalledTimes(1)
 })
 ```
+-->
 
 ## TypeScript — tipado de los matchers
 
