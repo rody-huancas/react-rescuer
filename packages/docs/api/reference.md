@@ -47,6 +47,8 @@ type ErrorBoundaryProps<E extends Error = Error> = {
   // Observability — replace or complement the default contextBuilder
   getBreadcrumbs?: () => Breadcrumb[]
   fingerprint   ?: (error: E) => string
+  // Shared breadcrumb trail options, applied on mount when contextBuilder is set
+  breadcrumbOptions?: BreadcrumbTrailOptions
   contextBuilder?: (
     error    : E,
     errorInfo: React.ErrorInfo,
