@@ -55,3 +55,51 @@ describe("navigation URLs", () => {
     expect(messages(t)).toEqual(["/account?token=abc", "/account#access_token=xyz"]);
   });
 });
+
+describe("beforeBreadcrumb", () => {
+  const beforeBreadcrumb = (crumb: Breadcrumb): Breadcrumb | null => {
+    if (crumb.message === "drop me") return null;
+    return { ...crumb, message: `[redacted] ${crumb.message ?? ""}` };
+  };
+
+  test("modifies and drops manual breadcrumbs", () => {
+    const t = startTrail({ beforeBreadcrumb });
+
+    t.add({ type: "custom", message: "keep" });
+    t.add({ type: "custom", message: "drop me" });
+
+    expect(messages(t)).toEqual(["[redacted] keep"]);
+  });
+
+  test("applies to automatic breadcrumbs", () => {
+    const t = startTrail({
+      beforeBreadcrumb: (crumb) => (crumb.type === "click" ? null : beforeBreadcrumb(crumb)),
+    });
+
+    document.body.click();
+    history.pushState(null, "", "/next");
+
+    expect(t.get()).toHaveLength(1);
+    expect(t.get()[0]).toMatchObject({ type: "navigation", message: "[redacted] /next" });
+  });
+
+  test("applies to addBreadcrumb on the shared trail", () => {
+    configureBreadcrumbs({ beforeBreadcrumb });
+
+    addBreadcrumb({ type: "custom", message: "keep" });
+    addBreadcrumb({ type: "custom", message: "drop me" });
+
+    expect(messages(getBreadcrumbTrail())).toEqual(["[redacted] keep"]);
+  });
+
+  test("drops the breadcrumb when the hook throws", () => {
+    const t = startTrail({
+      beforeBreadcrumb: () => {
+        throw new Error("hook failed");
+      },
+    });
+
+    t.add({ type: "custom", message: "secret" });
+    expect(t.get()).toHaveLength(0);
+  });
+});
