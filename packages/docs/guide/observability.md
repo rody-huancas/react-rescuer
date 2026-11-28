@@ -229,6 +229,7 @@ trail.start() // installs listeners (click, pushState, replaceState, popstate)
 
 ## Resetting breadcrumbs
 
+<!--
 Breadcrumbs are cleared automatically whenever any boundary resets. The boundary dispatches the `react-rescuer:reset` DOM event, which the singleton listens to.
 
 You can also clear it manually:
@@ -239,6 +240,15 @@ getBreadcrumbTrail().clear()
 
 // via the DOM event (useful if you don't have direct access to the trail)
 window.dispatchEvent(new CustomEvent('react-rescuer:reset'))
+```
+-->
+
+Resetting a boundary does **not** clear the trail: it is shared by the whole app, and clearing it would erase the context other boundaries need. It's already a circular buffer of 20 entries, so it never grows unbounded. Boundaries still dispatch the `react-rescuer:reset` DOM event on reset, but the trail no longer listens to it.
+
+To clear it yourself:
+
+```ts
+getBreadcrumbTrail().clear()
 ```
 
 ## Custom `contextBuilder`
