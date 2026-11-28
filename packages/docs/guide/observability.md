@@ -213,6 +213,7 @@ If you need independent instances (for example, to isolate different areas of th
 ```ts
 import { BreadcrumbTrail } from 'react-rescuer/observability'
 
+// Accepts the same options: includeSearch, includeHash, beforeBreadcrumb
 const trail = new BreadcrumbTrail()
 trail.start() // installs listeners (click, pushState, replaceState, popstate)
 
