@@ -80,7 +80,8 @@ type ErrorBoundaryProps<E extends Error = Error> = {
 | `devOverlay`        | `boolean`                                               | `undefined` | `true`: always show the DevOverlay. `false`: never (fallback renders). `undefined`: only in development |
 | `getBreadcrumbs`    | `() => Breadcrumb[]`                                    | —           | Custom breadcrumb source                                                                     |
 | `fingerprint`       | `(error: E) => string`                                  | —           | Custom fingerprint                                                                           |
-| `contextBuilder`    | `(error, errorInfo, options) => ErrorContext`           | —           | Replaces the default `ErrorContext` builder                                                  |
+| `contextBuilder`    | `(error, errorInfo, options) => ErrorContext`           | —           | Replaces the default `ErrorContext` builder. When set, automatic breadcrumb capture starts on mount |
+| `breadcrumbOptions` | `BreadcrumbTrailOptions`                                | `{}`        | `includeSearch`, `includeHash` (both `false` by default) and `beforeBreadcrumb` for the shared trail. Applied on mount, only with `contextBuilder` |
 | `level`             | `'page' \| 'section' \| 'component'`                    | `'section'` | Semantic hint                                                                                |
 | `isolate`           | `boolean`                                               | `false`     | Semantic hint                                                                                |
 
