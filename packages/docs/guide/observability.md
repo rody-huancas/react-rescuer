@@ -88,6 +88,41 @@ The shared `BreadcrumbTrail` listens for:
 
 The trail keeps at most **20 entries**. When it's full, it drops the oldest one.
 
+### Privacy — URLs and `beforeBreadcrumb`
+
+Query strings and hashes often carry secrets (`?token=…`, `#access_token=…`), so navigation breadcrumbs store only the `pathname` by default. Opt in with `breadcrumbOptions` on the boundary, or with `configureBreadcrumbs()`:
+
+```tsx
+import { ErrorBoundary } from 'react-rescuer'
+import { buildErrorContext } from 'react-rescuer/observability'
+
+<ErrorBoundary
+  contextBuilder={buildErrorContext}
+  breadcrumbOptions={{
+    includeSearch: true, // keep `?page=2` (default: false)
+    includeHash  : false, // drop `#…` (default: false)
+    // Runs for every breadcrumb, automatic or manual.
+    // Return a modified breadcrumb, or null to drop it.
+    beforeBreadcrumb: (crumb) => {
+      if (crumb.type === 'click' && crumb.message?.includes('#card-number')) return null
+      return { ...crumb, message: crumb.message?.replace(/token=[^&]+/, 'token=[redacted]') }
+    },
+  }}
+  fallback={<p>Something went wrong.</p>}
+>
+  <App />
+</ErrorBoundary>
+```
+
+```ts
+import { configureBreadcrumbs } from 'react-rescuer/observability'
+
+// Same options, without a boundary (e.g. at app startup)
+configureBreadcrumbs({ includeSearch: true, beforeBreadcrumb: (crumb) => crumb })
+```
+
+The trail is app-wide: options are merged into it, and the last applied value of each option wins. If `beforeBreadcrumb` throws, the breadcrumb is dropped.
+
 ### Manual breadcrumbs with `addBreadcrumb`
 
 ```tsx
