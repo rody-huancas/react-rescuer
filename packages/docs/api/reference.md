@@ -1,6 +1,6 @@
 # API Reference
 
-Referencia completa de todos los tipos exportados y entry points de `react-rescuer`.
+Complete reference for every exported type and entry point in `react-rescuer`.
 
 ## Entry points
 
@@ -19,7 +19,7 @@ import { addBreadcrumb, buildErrorContext, fingerprintError, getBreadcrumbTrail,
 
 ### `ErrorBoundary<E extends Error = Error>`
 
-Componente de clase. Captura errores de render en su subárbol.
+Class component. Catches render errors in its subtree.
 
 ```ts
 type ErrorBoundaryProps<E extends Error = Error> = {
@@ -86,7 +86,7 @@ type ErrorBoundaryProps<E extends Error = Error> = {
 
 ### `FallbackProps<E extends Error = Error>`
 
-Props recibidas por `fallbackRender` y `FallbackComponent`:
+Props received by `fallbackRender` and `FallbackComponent`:
 
 ```ts
 type FallbackProps<E extends Error = Error> = {
@@ -112,7 +112,7 @@ type FallbackProps<E extends Error = Error> = {
 
 ### `ErrorContext`
 
-Construido automáticamente por el boundary en cada `componentDidCatch`:
+Built automatically by the boundary on every `componentDidCatch`:
 
 ```ts
 type ErrorContext = {
@@ -191,7 +191,7 @@ type ErrorBoundaryLevel = 'page' | 'section' | 'component'
 
 ### `useErrorBoundary<E extends Error = Error>()`
 
-Permite reenviar errores de event handlers y código async al boundary más cercano.
+Forwards errors from event handlers and async code to the nearest boundary.
 
 ```ts
 function useErrorBoundary<E extends Error = Error>(): {
@@ -199,20 +199,20 @@ function useErrorBoundary<E extends Error = Error>(): {
 }
 ```
 
-Lanza el error en el siguiente ciclo de render, donde `componentDidCatch` lo captura normalmente.
+Throws the error on the next render cycle, where `componentDidCatch` catches it normally.
 
 ---
 
 ### `useErrorContext()`
 
-Devuelve el `ErrorContext` del boundary activo más cercano.
+Returns the `ErrorContext` of the nearest active boundary.
 
 ```ts
 function useErrorContext(): ErrorContext
 ```
 
 ::: warning
-Lanza `Error("useErrorContext must be used within an ErrorBoundary fallback")` si se llama fuera de un fallback activo. Solo es seguro dentro de `FallbackComponent` o `fallbackRender`.
+Throws `Error("useErrorContext must be used within an ErrorBoundary fallback")` if called outside an active fallback. Only safe inside `FallbackComponent` or `fallbackRender`.
 :::
 
 ---
@@ -221,7 +221,7 @@ Lanza `Error("useErrorContext must be used within an ErrorBoundary fallback")` s
 
 ### `withErrorBoundary(Component, options?)`
 
-Envuelve un componente con un `ErrorBoundary`. `options` acepta todas las props de `ErrorBoundaryProps` excepto `children`.
+Wraps a component in an `ErrorBoundary`. `options` accepts every `ErrorBoundaryProps` prop except `children`.
 
 ```ts
 function withErrorBoundary<P extends object>(
@@ -230,7 +230,7 @@ function withErrorBoundary<P extends object>(
 ): React.ComponentType<P>
 ```
 
-El `displayName` del componente resultante será `withErrorBoundary(NombreOriginal)`.
+The resulting component's `displayName` is `withErrorBoundary(OriginalName)`.
 
 ---
 
@@ -238,7 +238,7 @@ El `displayName` del componente resultante será `withErrorBoundary(NombreOrigin
 
 ### `buildErrorContext`
 
-Implementación de referencia del `contextBuilder`. Usa el singleton `BreadcrumbTrail` para capturar breadcrumbs automáticamente.
+Reference implementation of `contextBuilder`. Uses the `BreadcrumbTrail` singleton to capture breadcrumbs automatically.
 
 ```ts
 function buildErrorContext<E extends Error = Error>(
@@ -259,7 +259,7 @@ function buildErrorContext<E extends Error = Error>(
 
 ### `addBreadcrumb(input)`
 
-Añade una entrada al singleton `BreadcrumbTrail`:
+Adds an entry to the `BreadcrumbTrail` singleton:
 
 ```ts
 function addBreadcrumb(input: {
@@ -274,7 +274,7 @@ function addBreadcrumb(input: {
 
 ### `getBreadcrumbTrail()`
 
-Devuelve el singleton `BreadcrumbTrail`. Lo arranca en el primer uso (instala listeners de click y navegación).
+Returns the `BreadcrumbTrail` singleton. Starts it on first use (installs click and navigation listeners).
 
 ```ts
 function getBreadcrumbTrail(): BreadcrumbTrail
@@ -294,13 +294,13 @@ class BreadcrumbTrail {
 }
 ```
 
-El trail tiene un máximo de 20 entradas. Las más antiguas se descartan cuando se llena.
+The trail holds at most 20 entries. The oldest ones are dropped when it's full.
 
 ---
 
 ### `fingerprintError(error)`
 
-Hash DJB2 del nombre del error más sus primeras 3 líneas de stack.
+DJB2 hash of the error name plus the first 3 lines of its stack.
 
 ```ts
 function fingerprintError(error: Error): string
@@ -312,7 +312,7 @@ function fingerprintError(error: Error): string
 
 ### `RetryManager<E extends Error = Error>`
 
-Orquesta reintentos a través de múltiples boundaries.
+Orchestrates retries across multiple boundaries.
 
 ```ts
 class RetryManager<E extends Error = Error> {
@@ -365,7 +365,7 @@ function createTestBoundary(options?: Partial<ErrorBoundaryProps>): {
 
 ### `installMatchers()`
 
-Extiende `expect` de vitest/jest con los matchers de react-rescuer. Llámalo una vez en el setup de tests.
+Extends vitest/jest `expect` with the react-rescuer matchers. Call it once in your test setup.
 
 ```ts
 function installMatchers(): void
@@ -373,8 +373,8 @@ function installMatchers(): void
 
 ### `toHaveCaughtError()`
 
-Pasa cuando el boundary capturó al menos un error.
+Passes when the boundary caught at least one error.
 
 ### `toHaveCaughtErrorMatching(pattern: string | RegExp)`
 
-Pasa cuando el mensaje del error capturado contiene el string o coincide con el RegExp.
+Passes when the caught error's message contains the string or matches the RegExp.
