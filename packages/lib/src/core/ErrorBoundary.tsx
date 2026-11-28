@@ -1,6 +1,8 @@
 import * as React from "react";
 import { ErrorContextContext } from "./context";
-import type { ErrorBoundaryProps, ErrorContext, FallbackProps, ResetReason } from "./types";
+import type { ErrorBoundaryProps, ErrorContext, FallbackProps, RecoveryStrategy, ResetReason } from "./types";
+// Static import: the overlay is chosen at runtime, so it must always be in the bundle.
+import { DevOverlay } from "../dev/DevOverlay";
 
 type ErrorBoundaryState<E extends Error> = {
   error       : E | null;
@@ -10,7 +12,7 @@ type ErrorBoundaryState<E extends Error> = {
   errorCount  : number;
 };
 
-declare function require(id: string): unknown;
+// declare function require(id: string): unknown;
 
 declare const process:
   | undefined
@@ -19,6 +21,28 @@ declare const process:
         NODE_ENV?: string;
       };
     };
+
+// Literal `process.env.NODE_ENV` so consumer bundlers (Vite, webpack...) can replace it;
+// try/catch covers browsers/ESM where `process` does not exist.
+const readNodeEnv = (): string | undefined => {
+  try {
+    return process!.env!.NODE_ENV;
+  } catch {
+    return undefined;
+  }
+};
+
+const isDevelopment = (): boolean => readNodeEnv() === "development";
+
+const getRetryDelay = <E extends Error>(
+  recovery: RecoveryStrategy<E>,
+  attempt : number,
+  error   : E,
+): number => {
+  const { retryDelay } = recovery;
+  if (typeof retryDelay === "function") return retryDelay(attempt, error);
+  return typeof retryDelay === "number" ? retryDelay : 0;
+};
 
 const DEFAULT_SESSION_ID = (() => {
   const rand = Math.random().toString(36).slice(2);
@@ -101,12 +125,26 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
 
   private sessionId = DEFAULT_SESSION_ID;
   private pendingResetTimer: ReturnType<typeof setTimeout> | null = null;
+  private retrySuccessTimer: ReturnType<typeof setTimeout> | null = null;
+  private maxRetriesNotified = false;
+
+  // componentWillUnmount() {
+  //   if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
+  // }
 
   componentWillUnmount() {
-    if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
+    this.clearRetryTimer();
+    this.clearRetrySuccessCheck();
   }
 
-  componentDidUpdate(prevProps: ErrorBoundaryProps<E>) {
+  // componentDidUpdate(prevProps: ErrorBoundaryProps<E>) {
+  componentDidUpdate(prevProps: ErrorBoundaryProps<E>, prevState: ErrorBoundaryState<E>) {
+    // Children rendered after a retry; confirm on the next tick because
+    // componentDidCatch may still fire within this same commit.
+    if (prevState.error && !this.state.error && this.state.retryCount > 0) {
+      this.scheduleRetrySuccessCheck();
+    }
+
     if (!this.state.error) return;
 
     const prevKeys = prevProps.resetKeys;
@@ -157,8 +195,71 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
     this.setState({ error, errorInfo, errorContext, errorCount });
 
     this.props.onError?.(error, errorInfo, errorContext);
+
+    this.clearRetrySuccessCheck();
+    this.handleAutoRecovery(error, errorContext, retryCount);
   }
 
+  private handleAutoRecovery = (error: E, errorContext: ErrorContext, retryCount: number): void => {
+    const recovery = this.props.recovery;
+    if (!recovery) return;
+
+    const isRecoverable = recovery.isRecoverable?.(error) ?? true;
+    if (!isRecoverable) return;
+
+    if (retryCount >= recovery.maxRetries) {
+      if (!this.maxRetriesNotified) {
+        this.maxRetriesNotified = true;
+        recovery.onMaxRetriesReached?.(error, errorContext);
+      }
+      return;
+    }
+
+    const nextAttempt = retryCount + 1;
+    this.setState({ retryCount: nextAttempt });
+    this.scheduleRetry(getRetryDelay(recovery, nextAttempt, error));
+  };
+
+  private clearRetryTimer = (): void => {
+    if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
+    this.pendingResetTimer = null;
+  };
+
+  private clearRetrySuccessCheck = (): void => {
+    if (this.retrySuccessTimer) clearTimeout(this.retrySuccessTimer);
+    this.retrySuccessTimer = null;
+  };
+
+  private scheduleRetrySuccessCheck = (): void => {
+    this.clearRetrySuccessCheck();
+
+    this.retrySuccessTimer = setTimeout(() => {
+      this.retrySuccessTimer = null;
+      if (this.state.error) return;
+
+      this.maxRetriesNotified = false;
+      this.setState({ retryCount: 0 });
+    }, 0);
+  };
+
+  private reset = (reason: ResetReason): void => {
+    this.clearRetryTimer();
+    this.clearRetrySuccessCheck();
+    if (reason !== "retry") this.maxRetriesNotified = false;
+
+    this.props.onReset?.({ reason });
+
+    maybeDispatchResetEvent(this.sessionId);
+
+    this.setState({
+      error       : null,
+      errorInfo   : null,
+      errorContext: null,
+      retryCount  : reason === "retry" ? this.state.retryCount : 0,
+    });
+  };
+
+  /*
   private reset(reason: ResetReason) {
     if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
     this.pendingResetTimer = null;
@@ -173,6 +274,7 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
       retryCount  : reason === "retry" ? this.state.retryCount: 0,
     });
   }
+  */
 
   private scheduleRetry(delayMs: number) {
     if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
@@ -186,6 +288,13 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
     );
   }
 
+  // Manual reset always works (also after maxRetries); automatic retries live in componentDidCatch.
+  private resetError = (): void => {
+    if (!this.state.error) return;
+    this.reset("imperative");
+  };
+
+  /*
   private resetError = () => {
     const { error, errorContext } = this.state;
     if (!error || !errorContext) return;
@@ -216,6 +325,7 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
 
     this.scheduleRetry(delay);
   };
+  */
 
   render() {
     const { error, errorContext } = this.state;
@@ -229,6 +339,16 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
       retryCount: this.state.retryCount,
     };
 
+    const showDevOverlay = this.props.devOverlay ?? isDevelopment();
+    if (showDevOverlay) {
+      return (
+        <ErrorContextContext.Provider value={errorContext}>
+          <DevOverlay {...fallbackProps} />
+        </ErrorContextContext.Provider>
+      );
+    }
+
+    /*
     const nodeEnv = process?.env?.NODE_ENV ?? "production";
     if (nodeEnv === "development") {
       // Rule: conditional import via require
@@ -251,6 +371,7 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
         );
       }
     }
+    */
 
     const { FallbackComponent, fallbackRender, fallback } = this.props;
 
