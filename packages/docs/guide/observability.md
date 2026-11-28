@@ -66,12 +66,24 @@ Without `contextBuilder`, `ErrorBoundary` still builds a basic `ErrorContext` (w
 
 ## Breadcrumbs — automatic capture
 
+<!--
 The first call to `buildErrorContext` or `getBreadcrumbTrail()` starts the `BreadcrumbTrail` singleton, which listens for:
 
 | Type | Event | Captured data |
 |---|---|---|
 | `click` | Any click in the DOM | Element selector (`tag#id.class`), `(x, y)` coordinates |
 | `navigation` | `pushState`, `replaceState`, `popstate` | Full URL at navigation time |
+| `custom` | Manual `addBreadcrumb()` | Whatever you define |
+-->
+
+Automatic capture starts when the first `ErrorBoundary` with a `contextBuilder` mounts, so the first error already includes the actions that led to it. Calling `getBreadcrumbTrail()`, `addBreadcrumb()`, or `configureBreadcrumbs()` also starts it. Boundaries without `contextBuilder` patch nothing and add no listeners. Starting is idempotent and does nothing during SSR (no `window`).
+
+The shared `BreadcrumbTrail` listens for:
+
+| Type | Event | Captured data |
+|---|---|---|
+| `click` | Any click in the DOM | Element selector (`tag#id.class`), `(x, y)` coordinates. Never input values or text |
+| `navigation` | `pushState`, `replaceState`, `popstate` | `pathname` only. Query and hash are opt-in (see below) |
 | `custom` | Manual `addBreadcrumb()` | Whatever you define |
 
 The trail keeps at most **20 entries**. When it's full, it drops the oldest one.
