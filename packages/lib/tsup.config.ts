@@ -18,11 +18,12 @@ export default defineConfig({
   sourcemap: true,
   clean    : true,
   external : ["react", "react-dom"],
-  esbuildOptions(options) {
-    options.define = {
-      "process.env.NODE_ENV": JSON.stringify(
-        process.env.NODE_ENV ?? "production",
-      ),
-    };
-  },
+  // No define on process.env.NODE_ENV: the consumer's bundler/runtime decides (DevOverlay is resolved at runtime).
+  // esbuildOptions(options) {
+  //   options.define = {
+  //     "process.env.NODE_ENV": JSON.stringify(
+  //       process.env.NODE_ENV ?? "production",
+  //     ),
+  //   };
+  // },
 });
