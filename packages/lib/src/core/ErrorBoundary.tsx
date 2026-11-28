@@ -1,6 +1,6 @@
 import * as React from "react";
 import { ErrorContextContext } from "./context";
-import type { ErrorBoundaryProps, ErrorContext, FallbackProps, ResetReason } from "./types";
+import type { ErrorBoundaryProps, ErrorContext, FallbackProps, RecoveryStrategy, ResetReason } from "./types";
 // Static import: the overlay is chosen at runtime, so it must always be in the bundle.
 import { DevOverlay } from "../dev/DevOverlay";
 
@@ -33,6 +33,16 @@ const readNodeEnv = (): string | undefined => {
 };
 
 const isDevelopment = (): boolean => readNodeEnv() === "development";
+
+const getRetryDelay = <E extends Error>(
+  recovery: RecoveryStrategy<E>,
+  attempt : number,
+  error   : E,
+): number => {
+  const { retryDelay } = recovery;
+  if (typeof retryDelay === "function") return retryDelay(attempt, error);
+  return typeof retryDelay === "number" ? retryDelay : 0;
+};
 
 const DEFAULT_SESSION_ID = (() => {
   const rand = Math.random().toString(36).slice(2);
