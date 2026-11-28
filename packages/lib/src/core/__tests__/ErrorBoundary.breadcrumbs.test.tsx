@@ -66,3 +66,19 @@ test("the first error already carries breadcrumbs captured before it", () => {
     ["navigation", "/checkout"],
   ]);
 });
+
+test("applies breadcrumbOptions to the shared trail on mount", () => {
+  render(
+    <ErrorBoundary
+      devOverlay={false}
+      contextBuilder={buildErrorContext}
+      breadcrumbOptions={{ includeSearch: true }}
+      fallback={<p>fallback</p>}
+    >
+      <Widget explode={false} />
+    </ErrorBoundary>,
+  );
+
+  history.pushState(null, "", "/search?q=shoes");
+  expect(getBreadcrumbTrail().get().at(-1)?.message).toBe("/search?q=shoes");
+});
