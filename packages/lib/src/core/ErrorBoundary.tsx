@@ -288,6 +288,13 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
     );
   }
 
+  // Manual reset always works (also after maxRetries); automatic retries live in componentDidCatch.
+  private resetError = (): void => {
+    if (!this.state.error) return;
+    this.reset("imperative");
+  };
+
+  /*
   private resetError = () => {
     const { error, errorContext } = this.state;
     if (!error || !errorContext) return;
@@ -318,6 +325,7 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
 
     this.scheduleRetry(delay);
   };
+  */
 
   render() {
     const { error, errorContext } = this.state;
