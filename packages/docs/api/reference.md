@@ -309,6 +309,16 @@ function configureBreadcrumbs(options: BreadcrumbTrailOptions): void
 
 ---
 
+### `startBreadcrumbTracking(options?)`
+
+Starts automatic capture on the shared trail. Idempotent, and a no-op without `window` (SSR). `ErrorBoundary` calls it on mount when `contextBuilder` is set.
+
+```ts
+function startBreadcrumbTracking(options?: BreadcrumbTrailOptions): void
+```
+
+---
+
 ### `BreadcrumbTrail`
 
 ```ts
