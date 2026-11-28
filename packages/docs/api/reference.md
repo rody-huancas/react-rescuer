@@ -163,10 +163,19 @@ type Breadcrumb = {
 
 ```ts
 type ResetReason =
+  | 'imperative'  // resetError() — immediate, does not count against maxRetries
+  | 'resetKeys'   // a value in resetKeys changed
+  | 'retry'       // automatic retry scheduled by the boundary (recovery prop, after retryDelay)
+```
+
+<!--
+```ts
+type ResetReason =
   | 'imperative'  // resetError() called manually from the fallback
   | 'resetKeys'   // a value in resetKeys changed
   | 'retry'       // an automatic retry via the recovery prop
 ```
+-->
 
 ---
 
