@@ -3,6 +3,7 @@ import { ErrorContextContext } from "./context";
 import type { ErrorBoundaryProps, ErrorContext, FallbackProps, RecoveryStrategy, ResetReason } from "./types";
 // Static import: the overlay is chosen at runtime, so it must always be in the bundle.
 import { DevOverlay } from "../dev/DevOverlay";
+import { startBreadcrumbTracking } from "../observability/breadcrumbs";
 
 type ErrorBoundaryState<E extends Error> = {
   error       : E | null;
@@ -131,6 +132,12 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
   // componentWillUnmount() {
   //   if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
   // }
+
+  // Start capture on mount (not at catch time) so the first error already has breadcrumbs.
+  // Only when observability is opted into via contextBuilder; no-op during SSR.
+  componentDidMount() {
+    if (this.props.contextBuilder) startBreadcrumbTracking(this.props.breadcrumbOptions);
+  }
 
   componentWillUnmount() {
     this.clearRetryTimer();
