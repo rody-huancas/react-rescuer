@@ -113,7 +113,11 @@ class NetworkError extends Error { name = 'NetworkError' }
 </ErrorBoundary>
 ```
 
+<!--
 Cuando `isRecoverable` devuelve `false`, el boundary llama a `reset('imperative')` inmediatamente — el fallback queda visible y no se programa ningún reintento.
+-->
+
+When `isRecoverable` returns `false`, the boundary does not reset and does not schedule a retry: the fallback stays visible until `resetError` is called or a `resetKeys` value changes. `onMaxRetriesReached` is not called for non-recoverable errors.
 
 ## `onMaxRetriesReached` — cuando se agotan los reintentos
 
