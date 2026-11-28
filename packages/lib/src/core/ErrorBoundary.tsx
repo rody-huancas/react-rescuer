@@ -125,6 +125,7 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
 
   private sessionId = DEFAULT_SESSION_ID;
   private pendingResetTimer: ReturnType<typeof setTimeout> | null = null;
+  private retrySuccessTimer: ReturnType<typeof setTimeout> | null = null;
   private maxRetriesNotified = false;
 
   // componentWillUnmount() {
@@ -133,9 +134,17 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
 
   componentWillUnmount() {
     this.clearRetryTimer();
+    this.clearRetrySuccessCheck();
   }
 
-  componentDidUpdate(prevProps: ErrorBoundaryProps<E>) {
+  // componentDidUpdate(prevProps: ErrorBoundaryProps<E>) {
+  componentDidUpdate(prevProps: ErrorBoundaryProps<E>, prevState: ErrorBoundaryState<E>) {
+    // Children rendered after a retry; confirm on the next tick because
+    // componentDidCatch may still fire within this same commit.
+    if (prevState.error && !this.state.error && this.state.retryCount > 0) {
+      this.scheduleRetrySuccessCheck();
+    }
+
     if (!this.state.error) return;
 
     const prevKeys = prevProps.resetKeys;
@@ -187,6 +196,7 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
 
     this.props.onError?.(error, errorInfo, errorContext);
 
+    this.clearRetrySuccessCheck();
     this.handleAutoRecovery(error, errorContext, retryCount);
   }
 
@@ -215,8 +225,26 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
     this.pendingResetTimer = null;
   };
 
+  private clearRetrySuccessCheck = (): void => {
+    if (this.retrySuccessTimer) clearTimeout(this.retrySuccessTimer);
+    this.retrySuccessTimer = null;
+  };
+
+  private scheduleRetrySuccessCheck = (): void => {
+    this.clearRetrySuccessCheck();
+
+    this.retrySuccessTimer = setTimeout(() => {
+      this.retrySuccessTimer = null;
+      if (this.state.error) return;
+
+      this.maxRetriesNotified = false;
+      this.setState({ retryCount: 0 });
+    }, 0);
+  };
+
   private reset = (reason: ResetReason): void => {
     this.clearRetryTimer();
+    this.clearRetrySuccessCheck();
     if (reason !== "retry") this.maxRetriesNotified = false;
 
     this.props.onReset?.({ reason });
