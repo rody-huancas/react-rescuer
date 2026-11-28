@@ -125,6 +125,7 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
 
   private sessionId = DEFAULT_SESSION_ID;
   private pendingResetTimer: ReturnType<typeof setTimeout> | null = null;
+  private maxRetriesNotified = false;
 
   // componentWillUnmount() {
   //   if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
@@ -185,7 +186,29 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
     this.setState({ error, errorInfo, errorContext, errorCount });
 
     this.props.onError?.(error, errorInfo, errorContext);
+
+    this.handleAutoRecovery(error, errorContext, retryCount);
   }
+
+  private handleAutoRecovery = (error: E, errorContext: ErrorContext, retryCount: number): void => {
+    const recovery = this.props.recovery;
+    if (!recovery) return;
+
+    const isRecoverable = recovery.isRecoverable?.(error) ?? true;
+    if (!isRecoverable) return;
+
+    if (retryCount >= recovery.maxRetries) {
+      if (!this.maxRetriesNotified) {
+        this.maxRetriesNotified = true;
+        recovery.onMaxRetriesReached?.(error, errorContext);
+      }
+      return;
+    }
+
+    const nextAttempt = retryCount + 1;
+    this.setState({ retryCount: nextAttempt });
+    this.scheduleRetry(getRetryDelay(recovery, nextAttempt, error));
+  };
 
   private clearRetryTimer = (): void => {
     if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
@@ -194,6 +217,7 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
 
   private reset = (reason: ResetReason): void => {
     this.clearRetryTimer();
+    if (reason !== "retry") this.maxRetriesNotified = false;
 
     this.props.onReset?.({ reason });
 
