@@ -103,3 +103,19 @@ describe("beforeBreadcrumb", () => {
     expect(t.get()).toHaveLength(0);
   });
 });
+
+test("click breadcrumbs never include input values", () => {
+  const t = startTrail();
+
+  const input = document.createElement("input");
+  input.id        = "password";
+  input.className = "field";
+  input.value     = "hunter2";
+  document.body.appendChild(input);
+
+  input.click();
+  input.remove();
+
+  expect(messages(t)).toEqual(["input#password.field"]);
+  expect(JSON.stringify(t.get())).not.toContain("hunter2");
+});
