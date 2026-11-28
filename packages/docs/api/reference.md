@@ -295,6 +295,8 @@ Returns the `BreadcrumbTrail` singleton. Starts it on first use (installs click 
 function getBreadcrumbTrail(): BreadcrumbTrail
 ```
 
+The singleton is stored on `globalThis`, so `react-rescuer` and `react-rescuer/observability` share the same trail.
+
 ---
 
 ### `BreadcrumbTrail`
