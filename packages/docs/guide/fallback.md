@@ -232,6 +232,23 @@ What each `ResetReason` means:
 | `'imperative'` | A call to `resetError()`. Always immediate, does not count against `maxRetries`                                 |
 | `'resetKeys'`  | A value in `resetKeys` changed while the boundary was showing the fallback                                    |
 
+## DevOverlay and your fallback
+
+`ErrorBoundary` ships a built-in DevOverlay (error, stack, component tree, retries left, breadcrumbs). When it is shown, it replaces your fallback. The `devOverlay` prop decides at runtime:
+
+| `devOverlay`          | Behavior                                                    |
+| --------------------- | ----------------------------------------------------------- |
+| `true`                | Always show the overlay                                     |
+| `false`               | Never show it — your fallback is rendered                   |
+| `undefined` (default) | Show it only when `process.env.NODE_ENV === "development"` |
+
+```tsx
+// Keep your own fallback visible while developing (e.g. to style it)
+<ErrorBoundary devOverlay={false} fallback={<p>Something went wrong.</p>}>
+  <Page />
+</ErrorBoundary>
+```
+
 ## Narrowing del tipo de error
 
 El genérico `E` en `ErrorBoundary<E>` y `FallbackProps<E>` te permite estrechar el tipo del error capturado:
