@@ -13,6 +13,8 @@ function pushWithLimit<T>(arr: T[], item: T, limit: number) {
   while (arr.length > limit) arr.shift();
 }
 
+// Only tag, id and classes: never reads value, text content or other attributes,
+// so typed user input can't leak into click breadcrumbs.
 function elementDescriptor(el: Element) {
   const tag = el.tagName.toLowerCase();
   const id  = el.id ? `#${el.id}` : "";
