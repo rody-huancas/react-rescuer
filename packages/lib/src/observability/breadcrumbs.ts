@@ -2,6 +2,8 @@ import type { Breadcrumb, BreadcrumbType } from "../core/types";
 
 type BreadcrumbInput = Omit<Breadcrumb, "timestamp"> & { timestamp?: number };
 
+type HistoryMethod = History["pushState"];
+
 function now() {
   return Date.now();
 }
@@ -28,6 +30,8 @@ export class BreadcrumbTrail {
   private started             = false;
   private max                 = 20;
 
+  isStarted = (): boolean => this.started;
+
   private onClick = (e: MouseEvent) => {
     const target = e.target;
     
@@ -50,13 +54,24 @@ export class BreadcrumbTrail {
     });
   };
 
+  private recordNavigation = (): void => {
+    this.add({
+      type   : "navigation",
+      message: `${location.pathname}${location.search}${location.hash}`,
+    });
+  };
+
   private onReset = () => {
     this.clear();
   };
 
-  private originalPushState   : History["pushState"] 	| null = null;
-  private originalReplaceState: History["replaceState"] | null = null;
+  private originalPushState   : HistoryMethod | null = null;
+  private originalReplaceState: HistoryMethod | null = null;
+  // Our wrappers, so stop() only restores history methods nobody re-patched after us.
+  private patchedPushState    : HistoryMethod | null = null;
+  private patchedReplaceState : HistoryMethod | null = null;
 
+  /*
   start() {
     if (this.started) return;
     this.started = true;
@@ -78,7 +93,7 @@ export class BreadcrumbTrail {
         message: `${location.pathname}${location.search}${location.hash}`,
       });
     }) as History["pushState"];
-	
+
     history.replaceState = ((...args: Parameters<History["replaceState"]>) => {
       trail.originalReplaceState?.(...args);
       trail.add({
@@ -87,7 +102,47 @@ export class BreadcrumbTrail {
       });
     }) as History["replaceState"];
   }
+  */
 
+  private wrapHistoryMethod = (
+    original : HistoryMethod,
+    isActive : (self: HistoryMethod) => boolean,
+  ): HistoryMethod => {
+    const wrapper: HistoryMethod = (...args: Parameters<HistoryMethod>): void => {
+      original.apply(history, args);
+      // A stale wrapper may still sit in a third-party chain after stop(): stay a passthrough.
+      if (isActive(wrapper)) this.recordNavigation();
+    };
+
+    return wrapper;
+  };
+
+  start = (): void => {
+    if (this.started) return;
+    if (typeof window === "undefined" || typeof history === "undefined") return;
+    this.started = true;
+
+    window.addEventListener("click", this.onClick, true);
+    window.addEventListener("popstate", this.onPopState);
+    window.addEventListener("react-rescuer:reset", this.onReset as EventListener);
+
+    this.originalPushState    = history.pushState;
+    this.originalReplaceState = history.replaceState;
+
+    this.patchedPushState = this.wrapHistoryMethod(
+      this.originalPushState,
+      (self) => this.started && this.patchedPushState === self,
+    );
+    this.patchedReplaceState = this.wrapHistoryMethod(
+      this.originalReplaceState,
+      (self) => this.started && this.patchedReplaceState === self,
+    );
+
+    history.pushState    = this.patchedPushState;
+    history.replaceState = this.patchedReplaceState;
+  };
+
+  /*
   stop() {
     if (!this.started) return;
     this.started = false;
@@ -103,6 +158,30 @@ export class BreadcrumbTrail {
     this.originalPushState = null;
     this.originalReplaceState = null;
   }
+  */
+
+  stop = (): void => {
+    if (!this.started) return;
+    this.started = false;
+    if (typeof window === "undefined") return;
+
+    window.removeEventListener("click", this.onClick, true);
+    window.removeEventListener("popstate", this.onPopState);
+    window.removeEventListener("react-rescuer:reset", this.onReset as EventListener);
+
+    // Restore only if the method is still ours; otherwise keep the third-party patch.
+    if (this.originalPushState && history.pushState === this.patchedPushState) {
+      history.pushState = this.originalPushState;
+    }
+    if (this.originalReplaceState && history.replaceState === this.patchedReplaceState) {
+      history.replaceState = this.originalReplaceState;
+    }
+
+    this.originalPushState    = null;
+    this.originalReplaceState = null;
+    this.patchedPushState     = null;
+    this.patchedReplaceState  = null;
+  };
 
   add(input: BreadcrumbInput) {
     const breadcrumb: Breadcrumb = {
