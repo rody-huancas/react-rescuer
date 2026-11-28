@@ -323,6 +323,20 @@ function startBreadcrumbTracking(options?: BreadcrumbTrailOptions): void
 
 ```ts
 class BreadcrumbTrail {
+  constructor(options?: BreadcrumbTrailOptions)
+  configure(options: BreadcrumbTrailOptions): void  // merges options
+  isStarted(): boolean
+  start(): void   // installs event listeners (click, pushState, replaceState, popstate); idempotent, no-op without window
+  stop(): void    // removes listeners; restores history methods only if no one patched them after start()
+  add(input: Omit<Breadcrumb, 'timestamp'> & { timestamp?: number }): void  // runs beforeBreadcrumb
+  get(): Breadcrumb[]  // returns a copy of the current state
+  clear(): void        // empties the trail
+}
+```
+
+<!--
+```ts
+class BreadcrumbTrail {
   start(): void   // installs event listeners (click, pushState, replaceState, popstate)
   stop(): void    // removes all event listeners
   add(input: Omit<Breadcrumb, 'timestamp'> & { timestamp?: number }): void
@@ -330,6 +344,7 @@ class BreadcrumbTrail {
   clear(): void        // empties the trail
 }
 ```
+-->
 
 The trail holds at most 20 entries. The oldest ones are dropped when it's full.
 
