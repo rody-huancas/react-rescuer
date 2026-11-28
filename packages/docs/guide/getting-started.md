@@ -25,7 +25,11 @@ export function App() {
 }
 ```
 
+<!--
 That's the minimum. Everything else — recovery, observability, DevOverlay — is opt-in.
+-->
+
+That's the minimum. Recovery and observability are opt-in. In development (`NODE_ENV === "development"`), a built-in DevOverlay replaces your fallback. Pass `devOverlay={false}` to always see your own fallback, or `devOverlay` to force the overlay. See [DevOverlay and your fallback](/guide/fallback#devoverlay-and-your-fallback).
 
 ## Import paths
 

@@ -1,10 +1,19 @@
-# react-rescuer
+<!-- # react-rescuer -->
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rody-huancas/react-rescuer/develop/packages/playground/public/logo-react-rescuer-lockup-dark.png" />
+    <img src="https://raw.githubusercontent.com/rody-huancas/react-rescuer/develop/packages/playground/public/logo-react-rescuer-lockup.png" alt="react-rescuer" width="420" />
+  </picture>
+</p>
+
+<!--
 <p>
   <a href="https://github.com/rody-huancas/react-rescuer">
     <img src="https://raw.githubusercontent.com/rody-huancas/react-rescuer/develop/packages/playground/public/logo-react-rescuer.webp" alt="react-rescuer" width="520" />
   </a>
 </p>
+-->
 
 **Error boundaries for React 18 — with automatic recovery, observability, and zero config DevOverlay.**
 
@@ -98,6 +107,13 @@ import { ErrorBoundary } from "react-rescuer";
 </ErrorBoundary>;
 ```
 
+How the recovery flow works:
+
+- When a recoverable error is caught (`isRecoverable` returns `true` or is omitted) and `retryCount < maxRetries`, the boundary schedules the reset itself after `retryDelay` (reset reason `"retry"`). You don't need to call `resetError`.
+- When a retry renders successfully, `retryCount` goes back to `0`, so a later unrelated error starts with the full retry budget.
+- When `maxRetries` is reached, `onMaxRetriesReached` is called once and the fallback stays visible.
+- `resetError` always resets immediately (reason `"imperative"`), doesn't count against `maxRetries`, and keeps working after retries are exhausted.
+
 For orchestrating retries across multiple boundaries, use `RetryManager` from `react-rescuer/recovery`:
 
 ```ts
@@ -151,7 +167,26 @@ addBreadcrumb({ type: "custom", message: "user submitted form" });
 
 ### DevOverlay
 
+<!--
 In `development`, `ErrorBoundary` automatically renders a built-in overlay with the error, stack, component tree, retries left, and breadcrumbs. No setup needed — it tree-shakes to zero in production.
+-->
+
+`ErrorBoundary` can render a built-in overlay with the error, stack, component tree, retries left, and breadcrumbs in place of your fallback. The overlay is always part of the bundle; whether it shows is decided at runtime by the `devOverlay` prop:
+
+| `devOverlay`          | Behavior                                                    |
+| --------------------- | ----------------------------------------------------------- |
+| `true`                | Always show the overlay                                     |
+| `false`               | Never show it — your fallback is rendered                   |
+| `undefined` (default) | Show it only when `process.env.NODE_ENV === "development"` |
+
+```tsx
+// Always render your own fallback, even in development
+<ErrorBoundary devOverlay={false} fallback={<p>Something went wrong.</p>}>
+  <Page />
+</ErrorBoundary>
+```
+
+`NODE_ENV` is read at runtime from `process.env.NODE_ENV`, which bundlers such as Vite, webpack, or Next.js replace for you. If `process` isn't available, the overlay stays hidden unless `devOverlay` is `true`.
 
 ### Async errors
 

@@ -22,7 +22,8 @@ features:
     details: Every error ships with a stable fingerprint, the last 20 user actions as breadcrumbs, a sessionId, and the full componentStack.
   - icon: 🛠️
     title: DevOverlay
-    details: Zero-config error panel in development. Shows stack, component tree, breadcrumbs, and retries remaining. Tree-shakes to zero in production.
+    # details: Zero-config error panel in development. Shows stack, component tree, breadcrumbs, and retries remaining. Tree-shakes to zero in production.
+    details: Zero-config error panel in development. Shows stack, component tree, breadcrumbs, and retries remaining. Toggle it at runtime with the devOverlay prop.
   - icon: 🧪
     title: Testing Utilities
     details: createTestBoundary() + custom matchers (toHaveCaughtError, toHaveCaughtErrorMatching) for vitest and jest.

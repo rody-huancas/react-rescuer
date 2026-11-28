@@ -1,8 +1,8 @@
 # Async Errors
 
-`componentDidCatch` de React solo captura errores que ocurren durante el renderizado del árbol de componentes. Los errores en event handlers, `setTimeout`, `Promise.catch` o código `async/await` son invisibles para el boundary — a menos que los reenvíes manualmente.
+React's `componentDidCatch` only catches errors thrown while rendering the component tree. Errors in event handlers, `setTimeout`, `Promise.catch`, or `async/await` code are invisible to the boundary — unless you forward them manually.
 
-## Por qué `componentDidCatch` no captura async
+## Why `componentDidCatch` doesn't catch async errors
 
 ```tsx
 function BadExample() {
@@ -17,7 +17,7 @@ function BadExample() {
 }
 ```
 
-## `useErrorBoundary` — reenviar errores al boundary
+## `useErrorBoundary` — forward errors to the boundary
 
 ```tsx
 import { useErrorBoundary } from 'react-rescuer/hooks'
@@ -44,7 +44,7 @@ function SaveButton() {
 }
 ```
 
-El componente que usa `useErrorBoundary` debe estar dentro de un `ErrorBoundary`:
+The component that uses `useErrorBoundary` must be inside an `ErrorBoundary`:
 
 ```tsx
 import { ErrorBoundary } from 'react-rescuer'
@@ -56,13 +56,13 @@ import { ErrorBoundary } from 'react-rescuer'
 </ErrorBoundary>
 ```
 
-## Cómo funciona internamente
+## How it works internally
 
-`showBoundary` llama a `setError(error)`, que actualiza el estado interno. Un `useEffect` detecta el cambio y activa `setShouldThrow(true)`. En el siguiente render, el componente lanza sincrónicamente — y el boundary lo captura con `componentDidCatch`.
+`showBoundary` calls `setError(error)`, which updates internal state. A `useEffect` detects the change and calls `setShouldThrow(true)`. On the next render, the component throws synchronously — and the boundary catches it with `componentDidCatch`.
 
-## Patrones comunes
+## Common patterns
 
-### `useEffect` con fetch
+### `useEffect` with fetch
 
 ```tsx
 import { useEffect, useState } from 'react'
@@ -87,7 +87,7 @@ function UserProfile({ userId }: { userId: string }) {
 }
 ```
 
-### Callbacks de librerías de terceros
+### Third-party library callbacks
 
 ```tsx
 import { useEffect } from 'react'
@@ -110,9 +110,9 @@ function MapWidget() {
 }
 ```
 
-### Manejo de errores tipados
+### Typed errors
 
-El genérico `E` permite propagar el tipo del error hasta el fallback:
+The generic `E` carries the error type through to the fallback:
 
 ```tsx
 class ApiError extends Error {
@@ -144,9 +144,9 @@ function DataLoader() {
 </ErrorBoundary>
 ```
 
-## `useErrorContext` — acceder al contexto desde el fallback
+## `useErrorContext` — access the context from the fallback
 
-Disponible dentro del árbol de fallback para acceder al `ErrorContext` del boundary activo:
+Available inside the fallback tree to access the active boundary's `ErrorContext`:
 
 ```tsx
 import { useErrorContext } from 'react-rescuer/hooks'
@@ -194,5 +194,5 @@ function MyFallback({ error, resetError }: FallbackProps) {
 ```
 
 ::: warning
-`useErrorContext` lanza `Error("useErrorContext must be used within an ErrorBoundary fallback")` si se llama fuera de un fallback activo. No es seguro llamarlo desde children normales.
+`useErrorContext` throws `Error("useErrorContext must be used within an ErrorBoundary fallback")` if called outside an active fallback. It isn't safe to call from regular children.
 :::
