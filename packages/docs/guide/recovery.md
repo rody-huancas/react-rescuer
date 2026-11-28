@@ -167,8 +167,52 @@ const retryManager = new RetryManager(
 )
 ```
 
+<!--
 Úsalo dentro del callback `onError` de cada boundary:
+-->
 
+Use it when you need retry state shared outside a single boundary. Don't combine it with the `recovery` prop on the same boundary, because the boundary would also retry on its own. Trigger the retry through `resetKeys`:
+
+```tsx
+import { useState } from 'react'
+
+function ManagedWidget({ id, children }: { id: string; children: React.ReactNode }) {
+  // Bumping this key resets the boundary (reason 'resetKeys')
+  const [retryKey, setRetryKey] = useState(0)
+
+  return (
+    <ErrorBoundary
+      resetKeys={[retryKey]}
+      onError={(error, _info, ctx) => {
+        // Ask the manager if this boundary can retry
+        const { ok, delayMs } = retryManager.next(id, error, ctx)
+
+        if (ok) {
+          setTimeout(() => setRetryKey((k) => k + 1), delayMs)
+        }
+      }}
+      onReset={({ reason }) => {
+        // Clear the counter only when the user resets manually
+        if (reason === 'imperative') retryManager.reset(id)
+      }}
+      fallbackRender={({ resetError }) => (
+        <p>
+          Widget {id} failed. <button type="button" onClick={resetError}>Try again</button>
+        </p>
+      )}
+    >
+      {children}
+    </ErrorBoundary>
+  )
+}
+
+// Usage
+<ManagedWidget id="revenue-chart"><RevenueChart /></ManagedWidget>
+<ManagedWidget id="activity-feed"><ActivityFeed /></ManagedWidget>
+<ManagedWidget id="alerts-panel"><AlertsPanel /></ManagedWidget>
+```
+
+<!--
 ```tsx
 function ManagedWidget({ id, children }: { id: string; children: React.ReactNode }) {
   return (
@@ -201,6 +245,7 @@ function ManagedWidget({ id, children }: { id: string; children: React.ReactNode
 <ManagedWidget id="activity-feed"><ActivityFeed /></ManagedWidget>
 <ManagedWidget id="alerts-panel"><AlertsPanel /></ManagedWidget>
 ```
+-->
 
 ### API de `RetryManager`
 
