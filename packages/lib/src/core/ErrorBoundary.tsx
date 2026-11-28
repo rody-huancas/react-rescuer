@@ -20,6 +20,18 @@ declare const process:
       };
     };
 
+// Literal `process.env.NODE_ENV` so consumer bundlers (Vite, webpack...) can replace it;
+// try/catch covers browsers/ESM where `process` does not exist.
+const readNodeEnv = (): string | undefined => {
+  try {
+    return process!.env!.NODE_ENV;
+  } catch {
+    return undefined;
+  }
+};
+
+const isDevelopment = (): boolean => readNodeEnv() === "development";
+
 const DEFAULT_SESSION_ID = (() => {
   const rand = Math.random().toString(36).slice(2);
   return `rr_${rand}`;
