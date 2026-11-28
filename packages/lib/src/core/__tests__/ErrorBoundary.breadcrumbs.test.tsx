@@ -82,3 +82,19 @@ test("applies breadcrumbOptions to the shared trail on mount", () => {
   history.pushState(null, "", "/search?q=shoes");
   expect(getBreadcrumbTrail().get().at(-1)?.message).toBe("/search?q=shoes");
 });
+
+test("without contextBuilder nothing is patched and no listeners are added", () => {
+  const addListener = vi.spyOn(window, "addEventListener");
+
+  render(
+    <ErrorBoundary devOverlay={false} fallback={<p>fallback</p>}>
+      <Widget explode />
+    </ErrorBoundary>,
+  );
+
+  expect(screen.getByText("fallback")).toBeInTheDocument();
+  expect(history.pushState).toBe(originalPushState);
+  expect(history.replaceState).toBe(originalReplaceState);
+  expect(addListener.mock.calls.filter(([type]) => type === "click" || type === "popstate")).toHaveLength(0);
+  expect(hasSharedTrail()).toBe(false);
+});
