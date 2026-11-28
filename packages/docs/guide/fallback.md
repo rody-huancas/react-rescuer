@@ -102,6 +102,28 @@ type FallbackProps<E extends Error = Error> = {
   // Includes fingerprint, breadcrumbs, sessionId, componentStack, etc.
   errorContext: ErrorContext
 
+  // Clears the error state and re-renders children immediately (reset reason 'imperative').
+  // Cancels any pending automatic retry, does not count against `maxRetries`,
+  // and keeps working after retries are exhausted.
+  resetError: () => void
+
+  // Current automatic retry attempt when the `recovery` prop is used.
+  // Goes back to 0 after a successful retry or a manual reset.
+  // Is always 0 if the `recovery` prop is not used.
+  retryCount: number
+}
+```
+
+<!--
+```ts
+type FallbackProps<E extends Error = Error> = {
+  // The caught error. The generic E allows type narrowing.
+  error: E
+
+  // Structured context built at catch time.
+  // Includes fingerprint, breadcrumbs, sessionId, componentStack, etc.
+  errorContext: ErrorContext
+
   // Clears the error state and re-renders children.
   // If the `recovery` prop is active, applies the retry logic instead.
   resetError: () => void
@@ -111,6 +133,7 @@ type FallbackProps<E extends Error = Error> = {
   retryCount: number
 }
 ```
+-->
 
 ## Reset con `resetKeys`
 
