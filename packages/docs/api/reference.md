@@ -147,6 +147,18 @@ When a recoverable error is caught and `retryCount < maxRetries`, the boundary s
 
 ---
 
+### `BreadcrumbTrailOptions`
+
+```ts
+type BreadcrumbTrailOptions = {
+  includeSearch   ?: boolean  // include location.search in navigation breadcrumbs (default: false)
+  includeHash     ?: boolean  // include location.hash in navigation breadcrumbs (default: false)
+  beforeBreadcrumb?: (crumb: Breadcrumb) => Breadcrumb | null  // modify, or return null to drop
+}
+```
+
+---
+
 ### `Breadcrumb`
 
 ```ts
