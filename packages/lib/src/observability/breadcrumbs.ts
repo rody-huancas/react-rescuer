@@ -286,6 +286,23 @@ export const getBreadcrumbTrail = (): BreadcrumbTrail => {
   return trail;
 };
 
+/**
+ * Starts automatic capture on the shared trail (idempotent, no-op without `window`).
+ * Called by ErrorBoundary on mount when a `contextBuilder` is present.
+ */
+export const startBreadcrumbTracking = (options?: BreadcrumbTrailOptions): void => {
+  if (typeof window === "undefined") return;
+
+  const trail = getBreadcrumbTrail();
+  if (options) trail.configure(options);
+  trail.start();
+};
+
+/** Sets capture options on the shared trail (query/hash inclusion, beforeBreadcrumb). */
+export const configureBreadcrumbs = (options: BreadcrumbTrailOptions): void => {
+  getBreadcrumbTrail().configure(options);
+};
+
 // export function addBreadcrumb(input: BreadcrumbInput) {
 //   getBreadcrumbTrail().add(input);
 // }
