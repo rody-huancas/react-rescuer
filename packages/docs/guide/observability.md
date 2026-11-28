@@ -123,6 +123,10 @@ configureBreadcrumbs({ includeSearch: true, beforeBreadcrumb: (crumb) => crumb }
 
 The trail is app-wide: options are merged into it, and the last applied value of each option wins. If `beforeBreadcrumb` throws, the breadcrumb is dropped.
 
+### Other libraries patching `history`
+
+The trail wraps `history.pushState` and `history.replaceState`. If a router or an SDK (e.g. Sentry) patches them again after the trail starts, `trail.stop()` leaves their patch in place instead of restoring the original, and the trail's wrapper keeps working as a plain passthrough.
+
 ### Manual breadcrumbs with `addBreadcrumb`
 
 ```tsx
