@@ -140,6 +140,8 @@ type RecoveryStrategy<E extends Error = Error> = {
 }
 ```
 
+When a recoverable error is caught and `retryCount < maxRetries`, the boundary schedules a reset (reason `'retry'`) after `retryDelay`. You don't need to call `resetError`. `retryCount` goes back to `0` after a successful retry. When `maxRetries` is reached, `onMaxRetriesReached` is called once and the fallback stays visible.
+
 ---
 
 ### `Breadcrumb`
