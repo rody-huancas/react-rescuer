@@ -144,6 +144,8 @@ When `isRecoverable` returns `false`, the boundary does not reset and does not s
 </ErrorBoundary>
 ```
 
+`onMaxRetriesReached` fires exactly once per exhaustion, at the moment the last allowed retry fails. The fallback then stays visible. After a manual `resetError`, a `resetKeys` change, or a successful retry, the counter starts from `0` and the callback can fire again if the new attempts are also exhausted.
+
 ## `RetryManager` — orquestación de múltiples boundaries
 
 Cuando tienes un dashboard con varios widgets independientes, `RetryManager` centraliza el estado de reintentos para todos ellos:
