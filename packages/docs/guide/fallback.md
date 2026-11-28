@@ -224,6 +224,14 @@ Se llama cada vez que el boundary se resetea, con la razón:
 </ErrorBoundary>
 ```
 
+What each `ResetReason` means:
+
+| Reason         | Triggered by                                                                                                   |
+| -------------- | -------------------------------------------------------------------------------------------------------------- |
+| `'retry'`      | An automatic retry: the boundary scheduled it after catching a recoverable error (`recovery` prop, `retryDelay`) |
+| `'imperative'` | A call to `resetError()`. Always immediate, does not count against `maxRetries`                                 |
+| `'resetKeys'`  | A value in `resetKeys` changed while the boundary was showing the fallback                                    |
+
 ## Narrowing del tipo de error
 
 El genérico `E` en `ErrorBoundary<E>` y `FallbackProps<E>` te permite estrechar el tipo del error capturado:
