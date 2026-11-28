@@ -1,8 +1,8 @@
 # Observability
 
-Cada vez que `ErrorBoundary` captura un error, construye un `ErrorContext` con información estructurada lista para enviar a cualquier backend de monitoreo. Todo está disponible en `onError`, `fallbackRender` y `FallbackComponent` sin configuración adicional.
+Every time `ErrorBoundary` catches an error, it builds an `ErrorContext` with structured data ready to send to any monitoring backend. Everything is available in `onError`, `fallbackRender`, and `FallbackComponent` with no extra configuration.
 
-## `ErrorContext` — campos y significado
+## `ErrorContext` — fields and meaning
 
 ```ts
 type ErrorContext = {
@@ -38,9 +38,9 @@ type ErrorContext = {
 }
 ```
 
-## `buildErrorContext` — observabilidad completa en una línea
+## `buildErrorContext` — full observability in one line
 
-Pásalo como `contextBuilder` para activar breadcrumbs automáticos, fingerprinting y captura de `boundaryProps`:
+Pass it as `contextBuilder` to enable automatic breadcrumbs, fingerprinting, and `boundaryProps` capture:
 
 ```tsx
 import { ErrorBoundary } from 'react-rescuer'
@@ -62,21 +62,21 @@ import { buildErrorContext } from 'react-rescuer/observability'
 </ErrorBoundary>
 ```
 
-Sin `contextBuilder`, `ErrorBoundary` genera un `ErrorContext` básico igualmente (con fingerprint y sessionId), pero sin breadcrumbs del singleton.
+Without `contextBuilder`, `ErrorBoundary` still builds a basic `ErrorContext` (with fingerprint and sessionId), but without breadcrumbs from the singleton.
 
-## Breadcrumbs — captura automática
+## Breadcrumbs — automatic capture
 
-Al llamar `buildErrorContext` o `getBreadcrumbTrail()` por primera vez, se inicia el singleton `BreadcrumbTrail` que escucha:
+The first call to `buildErrorContext` or `getBreadcrumbTrail()` starts the `BreadcrumbTrail` singleton, which listens for:
 
-| Tipo | Evento | Datos capturados |
+| Type | Event | Captured data |
 |---|---|---|
-| `click` | Cualquier click en el DOM | Selector del elemento (`tag#id.class`), coordenadas `(x, y)` |
-| `navigation` | `pushState`, `replaceState`, `popstate` | URL completa en el momento de la navegación |
-| `custom` | `addBreadcrumb()` manual | Lo que tú definas |
+| `click` | Any click in the DOM | Element selector (`tag#id.class`), `(x, y)` coordinates |
+| `navigation` | `pushState`, `replaceState`, `popstate` | Full URL at navigation time |
+| `custom` | Manual `addBreadcrumb()` | Whatever you define |
 
-El trail mantiene un máximo de **20 entradas**. Cuando se llena, descarta la más antigua.
+The trail keeps at most **20 entries**. When it's full, it drops the oldest one.
 
-### Breadcrumbs manuales con `addBreadcrumb`
+### Manual breadcrumbs with `addBreadcrumb`
 
 ```tsx
 import { addBreadcrumb } from 'react-rescuer/observability'
@@ -114,9 +114,9 @@ type Breadcrumb = {
 }
 ```
 
-## `fingerprintError` — fingerprinting standalone
+## `fingerprintError` — standalone fingerprinting
 
-Genera el mismo hash que usa `buildErrorContext` internamente. Útil para fingerprint fuera de un boundary:
+Generates the same hash `buildErrorContext` uses internally. Useful for fingerprinting outside a boundary:
 
 ```ts
 import { fingerprintError } from 'react-rescuer/observability'
@@ -125,7 +125,7 @@ import { fingerprintError } from 'react-rescuer/observability'
 const hash = fingerprintError(new TypeError('Cannot read property')) // e.g. 'a3f9c1d2'
 ```
 
-Para sobrescribir el fingerprinting en un boundary concreto, pasa la prop `fingerprint`:
+To override fingerprinting on a specific boundary, pass the `fingerprint` prop:
 
 ```tsx
 <ErrorBoundary
@@ -137,9 +137,9 @@ Para sobrescribir el fingerprinting en un boundary concreto, pasa la prop `finge
 </ErrorBoundary>
 ```
 
-La prop `fingerprint` es respetada tanto por el contextBuilder por defecto como por `buildErrorContext`.
+The `fingerprint` prop is honored by both the default contextBuilder and `buildErrorContext`.
 
-## `getBreadcrumbTrail` — acceso directo al singleton
+## `getBreadcrumbTrail` — direct access to the singleton
 
 ```ts
 import { getBreadcrumbTrail } from 'react-rescuer/observability'
@@ -155,9 +155,9 @@ trail.stop()                                                // removes all event
 trail.start()                                               // re-installs the listeners
 ```
 
-### `BreadcrumbTrail` como clase
+### `BreadcrumbTrail` as a class
 
-Si necesitas instancias independientes (por ejemplo, para aislar distintas áreas de la app):
+If you need independent instances (for example, to isolate different areas of the app):
 
 ```ts
 import { BreadcrumbTrail } from 'react-rescuer/observability'
@@ -175,11 +175,11 @@ trail.start() // installs listeners (click, pushState, replaceState, popstate)
 </ErrorBoundary>
 ```
 
-## Reset de breadcrumbs
+## Resetting breadcrumbs
 
-Los breadcrumbs se limpian automáticamente cuando cualquier boundary se resetea. El boundary dispara el evento DOM `react-rescuer:reset`, al que el singleton está suscrito.
+Breadcrumbs are cleared automatically whenever any boundary resets. The boundary dispatches the `react-rescuer:reset` DOM event, which the singleton listens to.
 
-Puedes limpiarlo manualmente también:
+You can also clear it manually:
 
 ```ts
 // via the trail API
@@ -189,9 +189,9 @@ getBreadcrumbTrail().clear()
 window.dispatchEvent(new CustomEvent('react-rescuer:reset'))
 ```
 
-## `contextBuilder` personalizado
+## Custom `contextBuilder`
 
-Si necesitas control total sobre la construcción del contexto:
+If you need full control over how the context is built:
 
 ```tsx
 import type { ErrorBoundaryProps } from 'react-rescuer'
