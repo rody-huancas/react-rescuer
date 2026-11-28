@@ -1,10 +1,19 @@
-# react-rescuer
+<!-- # react-rescuer -->
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/rody-huancas/react-rescuer/develop/packages/playground/public/logo-react-rescuer-lockup-dark.png" />
+    <img src="https://raw.githubusercontent.com/rody-huancas/react-rescuer/develop/packages/playground/public/logo-react-rescuer-lockup.png" alt="react-rescuer" width="420" />
+  </picture>
+</p>
+
+<!--
 <p>
   <a href="https://github.com/rody-huancas/react-rescuer">
     <img src="https://raw.githubusercontent.com/rody-huancas/react-rescuer/develop/packages/playground/public/logo-react-rescuer.webp" alt="react-rescuer" width="520" />
   </a>
 </p>
+-->
 
 **Error boundaries for React 18 — with automatic recovery, observability, and zero config DevOverlay.**
 
