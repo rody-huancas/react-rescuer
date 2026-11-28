@@ -49,11 +49,13 @@ import { ErrorBoundary } from 'react-rescuer'
     maxRetries: 3,   // up to 3 automatic retries
     retryDelay: 500, // wait 500 ms between each attempt
   }}
-  fallbackRender={({ error, retryCount }) => (
+  fallbackRender={({ error, retryCount, resetError }) => (
     <div>
       <p>{error.message}</p>
-      {/* retryCount shows how many retries have been made */}
+      {/* retryCount is the current automatic attempt (0 before the first one is scheduled) */}
       <p>Retrying… attempt {retryCount} of 3</p>
+      {/* Optional: lets the user retry right away, even after the 3 attempts are used up */}
+      <button type="button" onClick={resetError}>Try now</button>
     </div>
   )}
 >
@@ -61,7 +63,11 @@ import { ErrorBoundary } from 'react-rescuer'
 </ErrorBoundary>
 ```
 
+<!--
 Mientras quedan reintentos, el fallback se muestra brevemente y luego desaparece al resetear. Si los 3 reintentos fallan, el fallback queda visible permanentemente.
+-->
+
+While retries remain, the fallback is shown for `retryDelay` ms and then the boundary resets on its own. If all 3 retries fail, the fallback stays visible until the user calls `resetError` (the "Try now" button) or a `resetKeys` value changes.
 
 ## Backoff exponencial
 
