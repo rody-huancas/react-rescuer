@@ -198,12 +198,13 @@ export class BreadcrumbTrail {
     this.patchedReplaceState  = null;
   };
 
+  /*
   add(input: BreadcrumbInput) {
     const breadcrumb: Breadcrumb = {
       type     : isBreadcrumbType(input.type) ? input.type: "custom",
       timestamp: input.timestamp ?? now(),
     };
-    
+
 	if (input.message !== undefined) {
 	  breadcrumb.message = input.message;
 	}
@@ -214,6 +215,33 @@ export class BreadcrumbTrail {
 
     pushWithLimit(this.items, breadcrumb, this.max);
   }
+  */
+
+  add = (input: BreadcrumbInput): void => {
+    const breadcrumb: Breadcrumb = {
+      type     : isBreadcrumbType(input.type) ? input.type : "custom",
+      timestamp: input.timestamp ?? now(),
+    };
+
+    if (input.message !== undefined) breadcrumb.message = input.message;
+    if (input.data !== undefined) breadcrumb.data = input.data;
+
+    const { beforeBreadcrumb } = this.options;
+    let result: Breadcrumb | null = breadcrumb;
+
+    if (beforeBreadcrumb) {
+      try {
+        result = beforeBreadcrumb(breadcrumb);
+      } catch {
+        // A failing hook must not let an unfiltered breadcrumb through.
+        result = null;
+      }
+    }
+
+    if (!result) return;
+
+    pushWithLimit(this.items, result, this.max);
+  };
 
   get() {
     return [...this.items];
