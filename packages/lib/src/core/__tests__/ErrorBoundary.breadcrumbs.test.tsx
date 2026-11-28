@@ -98,3 +98,19 @@ test("without contextBuilder nothing is patched and no listeners are added", () 
   expect(addListener.mock.calls.filter(([type]) => type === "click" || type === "popstate")).toHaveLength(0);
   expect(hasSharedTrail()).toBe(false);
 });
+
+test("resetError on one boundary does not clear the breadcrumbs", () => {
+  const ui = (explode: boolean) => (
+    <ErrorBoundary devOverlay={false} contextBuilder={buildErrorContext} fallbackRender={renderFallback}>
+      <Widget explode={explode} />
+    </ErrorBoundary>
+  );
+
+  const { rerender } = render(ui(false));
+  addBreadcrumb({ type: "custom", message: "before crash" });
+  rerender(ui(true));
+
+  fireEvent.click(screen.getByText("reset"));
+
+  expect(getBreadcrumbTrail().get().map((b) => b.message)).toContain("before crash");
+});
