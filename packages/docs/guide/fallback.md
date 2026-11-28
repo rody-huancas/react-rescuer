@@ -1,10 +1,10 @@
 # Fallback UI
 
-`ErrorBoundary` acepta tres modos de fallback mutuamente excluyentes. Si se pasan varios, el orden de prioridad es `FallbackComponent` → `fallbackRender` → `fallback`.
+`ErrorBoundary` accepts three mutually exclusive fallback modes. If you pass more than one, the priority order is `FallbackComponent` → `fallbackRender` → `fallback`.
 
-## `fallback` — nodo estático
+## `fallback` — static node
 
-El modo más simple. Acepta cualquier `React.ReactNode`:
+The simplest mode. Accepts any `React.ReactNode`:
 
 ```tsx
 import { ErrorBoundary } from 'react-rescuer'
@@ -18,11 +18,11 @@ export function App() {
 }
 ```
 
-Úsalo cuando no necesites acceder al error ni a un botón de reset.
+Use it when you don't need access to the error or a reset button.
 
 ## `fallbackRender` — render prop
 
-Recibe [`FallbackProps`](#fallbackprops) y devuelve un nodo. Es el modo más flexible sin definir un componente separado:
+Receives [`FallbackProps`](#fallbackprops) and returns a node. It's the most flexible mode without defining a separate component:
 
 ```tsx
 import { ErrorBoundary } from 'react-rescuer'
@@ -51,9 +51,9 @@ import type { FallbackProps } from 'react-rescuer'
 </ErrorBoundary>
 ```
 
-## `FallbackComponent` — componente
+## `FallbackComponent` — component
 
-Mismas props que `fallbackRender`, pero como componente. Preferible cuando el fallback tiene sus propios hooks o estado local:
+Same props as `fallbackRender`, but as a component. Prefer it when the fallback has its own hooks or local state:
 
 ```tsx
 import { ErrorBoundary } from 'react-rescuer'
@@ -91,7 +91,7 @@ function ErrorFallback({ error, errorContext, resetError, retryCount }: Fallback
 
 ## `FallbackProps`
 
-Campos disponibles dentro de `fallbackRender` y `FallbackComponent`:
+Fields available inside `fallbackRender` and `FallbackComponent`:
 
 ```ts
 type FallbackProps<E extends Error = Error> = {
@@ -135,9 +135,9 @@ type FallbackProps<E extends Error = Error> = {
 ```
 -->
 
-## Reset con `resetKeys`
+## Reset with `resetKeys`
 
-`resetKeys` acepta un array de valores. Cuando alguno cambia mientras el boundary está en estado de error, se reinicia automáticamente — sin que el usuario tenga que pulsar nada:
+`resetKeys` accepts an array of values. When any of them changes while the boundary is in the error state, it resets automatically — without the user having to click anything:
 
 ```tsx
 import { useState } from 'react'
@@ -171,11 +171,11 @@ export function App() {
 }
 ```
 
-Los valores en el array se comparan con `Object.is`. Puedes pasar cualquier primitivo, objeto o referencia.
+Values in the array are compared with `Object.is`. You can pass any primitive, object, or reference.
 
-## `onError` — reporte de errores
+## `onError` — error reporting
 
-Se llama una vez cada vez que el boundary captura un error. Recibe el error, el `React.ErrorInfo` y el [`ErrorContext`](/api/reference#errorcontext) completo:
+Called once every time the boundary catches an error. Receives the error, the `React.ErrorInfo`, and the full [`ErrorContext`](/api/reference#errorcontext):
 
 ```tsx
 <ErrorBoundary
@@ -199,9 +199,9 @@ Se llama una vez cada vez que el boundary captura un error. Recibe el error, el 
 </ErrorBoundary>
 ```
 
-## `onReset` — callback de reset
+## `onReset` — reset callback
 
-Se llama cada vez que el boundary se resetea, con la razón:
+Called every time the boundary resets, with the reason:
 
 ```tsx
 <ErrorBoundary
@@ -249,9 +249,9 @@ What each `ResetReason` means:
 </ErrorBoundary>
 ```
 
-## Narrowing del tipo de error
+## Narrowing the error type
 
-El genérico `E` en `ErrorBoundary<E>` y `FallbackProps<E>` te permite estrechar el tipo del error capturado:
+The generic `E` in `ErrorBoundary<E>` and `FallbackProps<E>` lets you narrow the type of the caught error:
 
 ```tsx
 class NetworkError extends Error {
