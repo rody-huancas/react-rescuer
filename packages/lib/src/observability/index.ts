@@ -8,3 +8,4 @@ export {
   getBreadcrumbTrail,
   startBreadcrumbTracking,
 } from './breadcrumbs'
+export type { BreadcrumbTrailOptions } from '../core/types'
