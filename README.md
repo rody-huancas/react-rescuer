@@ -107,6 +107,13 @@ import { ErrorBoundary } from "react-rescuer";
 </ErrorBoundary>;
 ```
 
+How the recovery flow works:
+
+- When a recoverable error is caught (`isRecoverable` returns `true` or is omitted) and `retryCount < maxRetries`, the boundary schedules the reset itself after `retryDelay` (reset reason `"retry"`). You don't need to call `resetError`.
+- When a retry renders successfully, `retryCount` goes back to `0`, so a later unrelated error starts with the full retry budget.
+- When `maxRetries` is reached, `onMaxRetriesReached` is called once and the fallback stays visible.
+- `resetError` always resets immediately (reason `"imperative"`), doesn't count against `maxRetries`, and keeps working after retries are exhausted.
+
 For orchestrating retries across multiple boundaries, use `RetryManager` from `react-rescuer/recovery`:
 
 ```ts
