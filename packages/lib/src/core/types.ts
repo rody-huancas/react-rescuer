@@ -10,6 +10,18 @@ export type Breadcrumb = {
   data     ?: Record<string, unknown>;
 };
 
+export type BreadcrumbTrailOptions = {
+  /** Include `location.search` in navigation breadcrumbs. Default: `false`. */
+  includeSearch?: boolean;
+  /** Include `location.hash` in navigation breadcrumbs. Default: `false`. */
+  includeHash?: boolean;
+  /**
+   * Runs for every breadcrumb, automatic or added with `addBreadcrumb`.
+   * Return the (possibly modified) breadcrumb, or `null` to drop it.
+   */
+  beforeBreadcrumb?: (crumb: Breadcrumb) => Breadcrumb | null;
+};
+
 export type ErrorContext = {
   error          : Error;
   fingerprint    : string;
