@@ -130,16 +130,42 @@ export class BreadcrumbTrail {
   }
 }
 
-let singleton: BreadcrumbTrail | null = null;
+// let singleton: BreadcrumbTrail | null = null;
 
-export function getBreadcrumbTrail() {
-  if (!singleton) {
-    singleton = new BreadcrumbTrail();
-    singleton.start();
-  }
-  return singleton;
-}
+// export function getBreadcrumbTrail() {
+//   if (!singleton) {
+//     singleton = new BreadcrumbTrail();
+//     singleton.start();
+//   }
+//   return singleton;
+// }
 
-export function addBreadcrumb(input: BreadcrumbInput) {
+// Shared on globalThis: each entry point bundles its own copy of this module,
+// and the core entry must start the same trail that `react-rescuer/observability` reads.
+const GLOBAL_KEY = "__react_rescuer_breadcrumb_trail__";
+
+type TrailStore = { trail: BreadcrumbTrail };
+
+const getTrailStore = (): TrailStore | null => {
+  const store = (globalThis as unknown as Record<string, unknown>)[GLOBAL_KEY];
+  return store && typeof store === "object" ? (store as TrailStore) : null;
+};
+
+export const getBreadcrumbTrail = (): BreadcrumbTrail => {
+  const existing = getTrailStore();
+  if (existing) return existing.trail;
+
+  const trail = new BreadcrumbTrail();
+  (globalThis as unknown as Record<string, unknown>)[GLOBAL_KEY] = { trail } satisfies TrailStore;
+  trail.start();
+
+  return trail;
+};
+
+// export function addBreadcrumb(input: BreadcrumbInput) {
+//   getBreadcrumbTrail().add(input);
+// }
+
+export const addBreadcrumb = (input: BreadcrumbInput): void => {
   getBreadcrumbTrail().add(input);
-}
+};
