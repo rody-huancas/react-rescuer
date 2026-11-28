@@ -167,7 +167,26 @@ addBreadcrumb({ type: "custom", message: "user submitted form" });
 
 ### DevOverlay
 
+<!--
 In `development`, `ErrorBoundary` automatically renders a built-in overlay with the error, stack, component tree, retries left, and breadcrumbs. No setup needed — it tree-shakes to zero in production.
+-->
+
+`ErrorBoundary` can render a built-in overlay with the error, stack, component tree, retries left, and breadcrumbs in place of your fallback. The overlay is always part of the bundle; whether it shows is decided at runtime by the `devOverlay` prop:
+
+| `devOverlay`          | Behavior                                                    |
+| --------------------- | ----------------------------------------------------------- |
+| `true`                | Always show the overlay                                     |
+| `false`               | Never show it — your fallback is rendered                   |
+| `undefined` (default) | Show it only when `process.env.NODE_ENV === "development"` |
+
+```tsx
+// Always render your own fallback, even in development
+<ErrorBoundary devOverlay={false} fallback={<p>Something went wrong.</p>}>
+  <Page />
+</ErrorBoundary>
+```
+
+`NODE_ENV` is read at runtime from `process.env.NODE_ENV`, which bundlers such as Vite, webpack, or Next.js replace for you. If `process` isn't available, the overlay stays hidden unless `devOverlay` is `true`.
 
 ### Async errors
 
