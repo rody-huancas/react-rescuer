@@ -24,6 +24,21 @@ type RecoveryStrategy<E extends Error = Error> = {
 }
 ```
 
+## Recovery flow
+
+Retries are automatic. You configure `recovery` and the boundary handles the rest:
+
+1. A child throws and the boundary catches the error. The fallback is rendered.
+2. If the error is recoverable (`isRecoverable` returns `true` or is omitted) and `retryCount < maxRetries`, the boundary increments `retryCount` and schedules a reset after `retryDelay`. When the timer fires, it resets with reason `'retry'` and re-mounts the children. You don't need to call `resetError`.
+3. If the children render without throwing, the retry succeeded: `retryCount` goes back to `0`, so a later, unrelated error starts again with the full `maxRetries` budget.
+4. If they throw again, the cycle repeats from step 2 with the next attempt number.
+5. Once `retryCount` reaches `maxRetries`, `onMaxRetriesReached` is called **once** and the fallback stays visible. No more retries are scheduled.
+6. If `isRecoverable` returns `false`, no retry is scheduled and `onMaxRetriesReached` is not called: the fallback stays visible.
+
+`resetError` (from `FallbackProps`) is the manual escape hatch. It always resets immediately with reason `'imperative'`, cancels any pending automatic retry, does not count against `maxRetries`, and keeps working after retries are exhausted. It also resets `retryCount` to `0`. A `resetKeys` change behaves the same way, with reason `'resetKeys'`.
+
+Pending timers are cleared when the boundary unmounts.
+
 ## Ejemplo básico
 
 ```tsx
