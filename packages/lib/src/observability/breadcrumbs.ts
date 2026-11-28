@@ -1,4 +1,4 @@
-import type { Breadcrumb, BreadcrumbType } from "../core/types";
+import type { Breadcrumb, BreadcrumbTrailOptions, BreadcrumbType } from "../core/types";
 
 type BreadcrumbInput = Omit<Breadcrumb, "timestamp"> & { timestamp?: number };
 
@@ -25,10 +25,25 @@ function isBreadcrumbType(value: unknown): value is BreadcrumbType {
   return value === "click" || value === "navigation" || value === "custom";
 }
 
+// Pathname only by default: query and hash often carry tokens.
+const formatLocation = (options: BreadcrumbTrailOptions): string => {
+  const { pathname, search, hash } = window.location;
+  return `${pathname}${options.includeSearch ? search : ""}${options.includeHash ? hash : ""}`;
+};
+
 export class BreadcrumbTrail {
   private items: Breadcrumb[] = [];
   private started             = false;
   private max                 = 20;
+  private options: BreadcrumbTrailOptions;
+
+  constructor(options: BreadcrumbTrailOptions = {}) {
+    this.options = { ...options };
+  }
+
+  configure = (options: BreadcrumbTrailOptions): void => {
+    this.options = { ...this.options, ...options };
+  };
 
   isStarted = (): boolean => this.started;
 
@@ -47,18 +62,19 @@ export class BreadcrumbTrail {
     });
   };
 
-  private onPopState = () => {
-    this.add({
-      type   : "navigation",
-      message: `${location.pathname}${location.search}${location.hash}`,
-    });
-  };
+  // private onPopState = () => {
+  //   this.add({
+  //     type   : "navigation",
+  //     message: `${location.pathname}${location.search}${location.hash}`,
+  //   });
+  // };
 
   private recordNavigation = (): void => {
-    this.add({
-      type   : "navigation",
-      message: `${location.pathname}${location.search}${location.hash}`,
-    });
+    this.add({ type: "navigation", message: formatLocation(this.options) });
+  };
+
+  private onPopState = (): void => {
+    this.recordNavigation();
   };
 
   // Resetting one boundary must not wipe the app-wide trail (it is already capped at `max`).
