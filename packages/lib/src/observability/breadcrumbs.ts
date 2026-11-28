@@ -61,9 +61,10 @@ export class BreadcrumbTrail {
     });
   };
 
-  private onReset = () => {
-    this.clear();
-  };
+  // Resetting one boundary must not wipe the app-wide trail (it is already capped at `max`).
+  // private onReset = () => {
+  //   this.clear();
+  // };
 
   private originalPushState   : HistoryMethod | null = null;
   private originalReplaceState: HistoryMethod | null = null;
@@ -124,7 +125,6 @@ export class BreadcrumbTrail {
 
     window.addEventListener("click", this.onClick, true);
     window.addEventListener("popstate", this.onPopState);
-    window.addEventListener("react-rescuer:reset", this.onReset as EventListener);
 
     this.originalPushState    = history.pushState;
     this.originalReplaceState = history.replaceState;
@@ -167,7 +167,6 @@ export class BreadcrumbTrail {
 
     window.removeEventListener("click", this.onClick, true);
     window.removeEventListener("popstate", this.onPopState);
-    window.removeEventListener("react-rescuer:reset", this.onReset as EventListener);
 
     // Restore only if the method is still ours; otherwise keep the third-party patch.
     if (this.originalPushState && history.pushState === this.patchedPushState) {
