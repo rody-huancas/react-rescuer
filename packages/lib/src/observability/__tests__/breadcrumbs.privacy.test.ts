@@ -119,3 +119,32 @@ test("click breadcrumbs never include input values", () => {
   expect(messages(t)).toEqual(["input#password.field"]);
   expect(JSON.stringify(t.get())).not.toContain("hunter2");
 });
+
+describe("stop()", () => {
+  test("restores the original history methods when they are still ours", () => {
+    const t = startTrail();
+    expect(history.pushState).not.toBe(originalPushState);
+
+    t.stop();
+
+    expect(history.pushState).toBe(originalPushState);
+    expect(history.replaceState).toBe(originalReplaceState);
+  });
+
+  test("does not overwrite a third-party patch applied after start()", () => {
+    const t = startTrail();
+
+    const ours = history.pushState;
+    const thirdParty = vi.fn((...args: Parameters<History["pushState"]>) => ours.apply(history, args));
+    history.pushState = thirdParty;
+
+    t.stop();
+    expect(history.pushState).toBe(thirdParty);
+
+    // Our stale wrapper stays in their chain as a passthrough.
+    history.pushState(null, "", "/after-stop");
+    expect(thirdParty).toHaveBeenCalledTimes(1);
+    expect(location.pathname).toBe("/after-stop");
+    expect(t.get()).toHaveLength(0);
+  });
+});
