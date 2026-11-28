@@ -79,6 +79,12 @@ export type ErrorBoundaryProps<E extends Error = Error> = {
 
   getBreadcrumbs?: () => Breadcrumb[];
   fingerprint   ?: (error: E) => string;
+  /**
+   * Options for the shared breadcrumb trail, applied when this boundary mounts.
+   * Only used when `contextBuilder` is set (that is what starts automatic capture).
+   * The trail is app-wide, so the last mounted boundary's options win.
+   */
+  breadcrumbOptions?: BreadcrumbTrailOptions;
   contextBuilder?: (
     error    : E,
     errorInfo: React.ErrorInfo,
