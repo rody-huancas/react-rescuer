@@ -40,6 +40,10 @@ type ErrorBoundaryProps<E extends Error = Error> = {
   // Automatic retries
   recovery?: RecoveryStrategy<E>
 
+  // Built-in DevOverlay, decided at runtime
+  // true → always, false → never (your fallback renders), undefined → only when NODE_ENV === 'development'
+  devOverlay?: boolean
+
   // Observability — replace or complement the default contextBuilder
   getBreadcrumbs?: () => Breadcrumb[]
   fingerprint   ?: (error: E) => string
