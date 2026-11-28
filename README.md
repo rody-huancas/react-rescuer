@@ -163,7 +163,11 @@ addBreadcrumb({ type: "custom", message: "user submitted form" });
 </ErrorBoundary>;
 ```
 
+<!--
 `getBreadcrumbTrail()` auto-starts on first call and captures `click`, `pushState`, `replaceState`, and `popstate`. Breadcrumbs clear on boundary reset.
+-->
+
+Automatic capture of `click`, `pushState`, `replaceState`, and `popstate` starts when the first boundary with a `contextBuilder` mounts, so the first error already has breadcrumbs. Without `contextBuilder`, nothing is patched. Navigation breadcrumbs keep only the `pathname` by default; use `breadcrumbOptions={{ includeSearch, includeHash, beforeBreadcrumb }}` to opt in to query/hash or to redact and drop breadcrumbs. Resetting a boundary doesn't clear the shared trail.
 
 ### DevOverlay
 
