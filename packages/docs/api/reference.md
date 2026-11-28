@@ -346,7 +346,7 @@ class BreadcrumbTrail {
 ```
 -->
 
-The trail holds at most 20 entries. The oldest ones are dropped when it's full.
+The trail holds at most 20 entries. The oldest ones are dropped when it's full. Navigation breadcrumbs store only the `pathname` unless `includeSearch` / `includeHash` are enabled. A boundary reset does not clear the trail.
 
 ---
 
