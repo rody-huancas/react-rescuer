@@ -299,6 +299,16 @@ The singleton is stored on `globalThis`, so `react-rescuer` and `react-rescuer/o
 
 ---
 
+### `configureBreadcrumbs(options)`
+
+Merges options into the shared trail (and starts it if needed).
+
+```ts
+function configureBreadcrumbs(options: BreadcrumbTrailOptions): void
+```
+
+---
+
 ### `BreadcrumbTrail`
 
 ```ts
