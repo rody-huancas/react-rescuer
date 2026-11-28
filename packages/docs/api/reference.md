@@ -92,10 +92,21 @@ Props recibidas por `fallbackRender` y `FallbackComponent`:
 type FallbackProps<E extends Error = Error> = {
   error       : E             // The caught error
   errorContext: ErrorContext  // Structured context (fingerprint, breadcrumbs, etc.)
+  resetError  : () => void    // Resets immediately (reason 'imperative'); works even after maxRetries
+  retryCount  : number        // Current automatic attempt; back to 0 after a successful retry or manual reset
+}
+```
+
+<!--
+```ts
+type FallbackProps<E extends Error = Error> = {
+  error       : E             // The caught error
+  errorContext: ErrorContext  // Structured context (fingerprint, breadcrumbs, etc.)
   resetError  : () => void    // Clears the error state and re-renders children
   retryCount  : number        // Number of automatic retries performed
 }
 ```
+-->
 
 ---
 
