@@ -66,6 +66,22 @@ type ErrorBoundaryProps<E extends Error = Error> = {
 }
 ```
 
+| Prop                | Type                                                    | Default     | Description                                                                                  |
+| ------------------- | ------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------- |
+| `fallback`          | `React.ReactNode`                                       | —           | Static fallback node                                                                         |
+| `fallbackRender`    | `(props: FallbackProps<E>) => React.ReactNode`          | —           | Render-prop fallback                                                                         |
+| `FallbackComponent` | `React.ComponentType<FallbackProps<E>>`                 | —           | Component fallback                                                                           |
+| `resetKeys`         | `unknown[]`                                             | —           | Resets the boundary (reason `'resetKeys'`) when any value changes                            |
+| `onError`           | `(error, errorInfo, errorContext) => void`              | —           | Called on every caught error                                                                 |
+| `onReset`           | `(details: { reason: ResetReason }) => void`            | —           | Called on every reset                                                                        |
+| `recovery`          | `RecoveryStrategy<E>`                                   | —           | Automatic retries, scheduled by the boundary after `retryDelay`                              |
+| `devOverlay`        | `boolean`                                               | `undefined` | `true`: always show the DevOverlay. `false`: never (fallback renders). `undefined`: only in development |
+| `getBreadcrumbs`    | `() => Breadcrumb[]`                                    | —           | Custom breadcrumb source                                                                     |
+| `fingerprint`       | `(error: E) => string`                                  | —           | Custom fingerprint                                                                           |
+| `contextBuilder`    | `(error, errorInfo, options) => ErrorContext`           | —           | Replaces the default `ErrorContext` builder                                                  |
+| `level`             | `'page' \| 'section' \| 'component'`                    | `'section'` | Semantic hint                                                                                |
+| `isolate`           | `boolean`                                               | `false`     | Semantic hint                                                                                |
+
 ---
 
 ### `FallbackProps<E extends Error = Error>`
