@@ -57,6 +57,14 @@ export type ErrorBoundaryProps<E extends Error = Error> = {
 
   recovery?: RecoveryStrategy<E>;
 
+  /**
+   * Controls the built-in DevOverlay shown instead of the fallback.
+   * - `true`: always show it.
+   * - `false`: never show it (the user's fallback is rendered).
+   * - `undefined` (default): show it only when `process.env.NODE_ENV === "development"`.
+   */
+  devOverlay?: boolean;
+
   getBreadcrumbs?: () => Breadcrumb[];
   fingerprint   ?: (error: E) => string;
   contextBuilder?: (
