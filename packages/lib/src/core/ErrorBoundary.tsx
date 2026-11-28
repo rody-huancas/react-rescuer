@@ -1,6 +1,8 @@
 import * as React from "react";
 import { ErrorContextContext } from "./context";
 import type { ErrorBoundaryProps, ErrorContext, FallbackProps, ResetReason } from "./types";
+// Static import: the overlay is chosen at runtime, so it must always be in the bundle.
+import { DevOverlay } from "../dev/DevOverlay";
 
 type ErrorBoundaryState<E extends Error> = {
   error       : E | null;
@@ -10,7 +12,7 @@ type ErrorBoundaryState<E extends Error> = {
   errorCount  : number;
 };
 
-declare function require(id: string): unknown;
+// declare function require(id: string): unknown;
 
 declare const process:
   | undefined
@@ -241,6 +243,16 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
       retryCount: this.state.retryCount,
     };
 
+    const showDevOverlay = this.props.devOverlay ?? isDevelopment();
+    if (showDevOverlay) {
+      return (
+        <ErrorContextContext.Provider value={errorContext}>
+          <DevOverlay {...fallbackProps} />
+        </ErrorContextContext.Provider>
+      );
+    }
+
+    /*
     const nodeEnv = process?.env?.NODE_ENV ?? "production";
     if (nodeEnv === "development") {
       // Rule: conditional import via require
@@ -263,6 +275,7 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
         );
       }
     }
+    */
 
     const { FallbackComponent, fallbackRender, fallback } = this.props;
 
