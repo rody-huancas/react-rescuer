@@ -8,12 +8,12 @@ function djb2(input: string) {
   return (hash >>> 0).toString(16);
 }
 
-export function fingerprintError(error: Error) {
-  const stack = typeof error.stack === "string" ? error.stack : "";
-  const lines = stack.split("\n").slice(0, 3).join("\n");
-
-  return djb2(`${error.name}\n${lines}`);
-}
+// export function fingerprintError(error: Error) {
+//   const stack = typeof error.stack === "string" ? error.stack : "";
+//   const lines = stack.split("\n").slice(0, 3).join("\n");
+//
+//   return djb2(`${error.name}\n${lines}`);
+// }
 
 const MAX_FRAMES = 3;
 
@@ -86,4 +86,13 @@ export const normalizeStackFrames = (stack: string | undefined, maxFrames: numbe
   }
 
   return frames;
+};
+
+/** DJB2 (hex) of `name + normalized message + first 3 normalized stack frames`. */
+export const fingerprintError = (error: Error): string => {
+  const name    = typeof error.name === "string" ? error.name : "Error";
+  const message = normalizeErrorMessage(typeof error.message === "string" ? error.message : "");
+  const frames  = normalizeStackFrames(typeof error.stack === "string" ? error.stack : undefined);
+
+  return djb2([name, message, ...frames].join("\n"));
 };
