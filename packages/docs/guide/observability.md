@@ -168,12 +168,23 @@ type Breadcrumb = {
 
 ## `fingerprintError` — standalone fingerprinting
 
+<!--
 Generates the same hash `buildErrorContext` uses internally. Useful for fingerprinting outside a boundary:
 
 ```ts
 import { fingerprintError } from 'react-rescuer/observability'
 
 // Formula: DJB2( error.name + '\n' + first 3 stack lines )
+const hash = fingerprintError(new TypeError('Cannot read property')) // e.g. 'a3f9c1d2'
+```
+-->
+
+Generates the same hash that `ErrorBoundary` and `buildErrorContext` use by default. Useful for fingerprinting outside a boundary:
+
+```ts
+import { fingerprintError } from 'react-rescuer/observability'
+
+// Formula: DJB2( error.name + '\n' + normalized message + '\n' + first 3 normalized frames )
 const hash = fingerprintError(new TypeError('Cannot read property')) // e.g. 'a3f9c1d2'
 ```
 
