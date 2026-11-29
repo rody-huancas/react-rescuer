@@ -160,10 +160,6 @@ Automatic capture of `click`, `pushState`, `replaceState`, and `popstate` starts
 
 ### DevOverlay
 
-<!--
-In `development`, `ErrorBoundary` automatically renders a built-in overlay with the error, stack, component tree, retries left, and breadcrumbs. No setup needed — it tree-shakes to zero in production.
--->
-
 `ErrorBoundary` can render a built-in overlay with the error, stack, component tree, retries left, and breadcrumbs in place of your fallback. The overlay is always part of the bundle; whether it shows is decided at runtime by the `devOverlay` prop:
 
 | `devOverlay`          | Behavior                                                    |
