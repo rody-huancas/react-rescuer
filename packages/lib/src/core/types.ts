@@ -59,6 +59,13 @@ export type ErrorBoundaryProps<E extends Error = Error> = {
   // isolate  ?: boolean;
   resetKeys?: unknown[];
 
+  /**
+   * Wraps the fallback in `<div role="alert" tabIndex={-1}>` and focuses it when it appears,
+   * so screen readers announce it and keyboard focus isn't lost. Default `false`: the fallback
+   * renders exactly as given, with no extra DOM. Not applied to the DevOverlay.
+   */
+  focusFallback?: boolean;
+
   FallbackComponent?: React.ComponentType<FallbackProps<E>>;
   fallbackRender   ?: (props: FallbackProps<E>) => React.ReactNode;
   fallback         ?: React.ReactNode;
