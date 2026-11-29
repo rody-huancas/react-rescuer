@@ -3,7 +3,6 @@ export type {
   Breadcrumb,
   BreadcrumbTrailOptions,
   BreadcrumbType,
-  // ErrorBoundaryLevel,
   ErrorBoundaryProps,
   ErrorContext,
   FallbackProps,
