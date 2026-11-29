@@ -32,12 +32,16 @@ type ErrorContext = {
 
   // Unix timestamp (Date.now()) at the exact moment of the catch.
   timestamp: number
+}
+```
 
+<!-- Removed from the type above:
   // Snapshot of the boundary's props (excludes children and fallback props).
   // Only present when using buildErrorContext as contextBuilder.
   boundaryProps?: unknown
-}
-```
+-->
+
+`ErrorContext` is plain data, safe to send as is: `JSON.stringify(ctx)` never throws and the context holds no functions and no boundary props (so no `resetKeys` values or callbacks leak to your backend). `error` is the original `Error` object, and `JSON.stringify` turns it into `{}`, so send `error.name`, `error.message` and `error.stack` explicitly if you need them.
 
 ## `buildErrorContext` — full observability in one line
 
