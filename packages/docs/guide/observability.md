@@ -188,6 +188,26 @@ import { fingerprintError } from 'react-rescuer/observability'
 const hash = fingerprintError(new TypeError('Cannot read property')) // e.g. 'a3f9c1d2'
 ```
 
+### How the fingerprint is computed
+
+1. **Name** — `error.name` as is (`TypeError`, `NotFoundError`, …).
+2. **Message** — dynamic parts are replaced with fixed placeholders, so `user 123 not found` and `user 456 not found` match:
+
+   | Matches | Placeholder |
+   |---|---|
+   | URLs (`https://…`) | `<url>` |
+   | Quoted strings (`'…'`, `"…"`, `` `…` ``) | `<str>` |
+   | UUIDs | `<uuid>` |
+   | `0x…` and 6+ char hex strings with letters and digits (hashes, object ids) | `<hex>` |
+   | Any number, including decimals | `<num>` |
+
+3. **Stack** — the first 3 frames, reduced to the function name (or `anonymous`). File paths, chunk hashes, query strings and `line:column` are dropped, so a rebuild or a different CDN path doesn't change the result. Frames from `react`, `react-dom` and `scheduler` are skipped. V8 (Chrome, Node, Edge) and Gecko/WebKit (Firefox, Safari) formats are supported.
+4. **No stack** — only name + normalized message are used.
+
+The pieces are joined with `\n` and hashed with DJB2 (hex output).
+
+`normalizeErrorMessage(message)` and `normalizeStackFrames(stack, maxFrames?)` are exported from the same module if you want to reuse them in a custom `fingerprint`.
+
 To override fingerprinting on a specific boundary, pass the `fingerprint` prop:
 
 ```tsx
