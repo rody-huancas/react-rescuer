@@ -54,3 +54,19 @@ test("focusFallback={false} renders exactly like the default", () => {
 
   expect(container.innerHTML).toBe("<p>oops</p>");
 });
+
+test("focus moves to the fallback when an error happens after mount", () => {
+  const ui = (explode: boolean) => (
+    <ErrorBoundary devOverlay={false} focusFallback fallback={<p>oops</p>}>
+      <Bomb explode={explode} />
+    </ErrorBoundary>
+  );
+
+  const { rerender } = render(ui(false));
+  screen.getByText("ok").focus();
+  expect(document.activeElement).toBe(screen.getByText("ok"));
+
+  rerender(ui(true));
+
+  expect(document.activeElement).toBe(screen.getByRole("alert"));
+});
