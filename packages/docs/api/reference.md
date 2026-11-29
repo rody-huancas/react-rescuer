@@ -214,7 +214,11 @@ function useErrorBoundary<E extends Error = Error>(): {
 }
 ```
 
+<!--
 Throws the error on the next render cycle, where `componentDidCatch` catches it normally.
+-->
+
+Schedules a state update whose updater throws, so the error is thrown during the next render and the nearest boundary catches it with `componentDidCatch`. Works from event handlers and async code, can show the same error object again after a reset, and wraps non-`Error` values as `new Error(String(value))`. `showBoundary` has a stable identity.
 
 ---
 
