@@ -276,12 +276,6 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
     else if (fallbackRender) node = fallbackRender(fallbackProps);
     else node = fallback ?? null;
 
-    // return (
-    //   <ErrorContextContext.Provider value={errorContext}>
-    //     {node}
-    //   </ErrorContextContext.Provider>
-    // );
-
     return (
       <ErrorContextContext.Provider value={errorContext}>
         {this.props.focusFallback ? (
