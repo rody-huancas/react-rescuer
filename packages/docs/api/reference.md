@@ -60,12 +60,14 @@ type ErrorBoundaryProps<E extends Error = Error> = {
       fingerprint   ?: (error: E) => string
     }
   ) => ErrorContext
+}
+```
 
+<!-- Removed from the type above (never read by any code):
   // Semantic hint (does not affect current behavior)
   level  ?: 'page' | 'section' | 'component' // default: 'section'
   isolate?: boolean                          // default: false
-}
-```
+-->
 
 | Prop                | Type                                                    | Default     | Description                                                                                  |
 | ------------------- | ------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------- |
