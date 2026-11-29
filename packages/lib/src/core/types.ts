@@ -93,7 +93,7 @@ export type ErrorBoundaryProps<E extends Error = Error> = {
       sessionId      : string;
       errorCount     : number;
       retryCount     : number;
-      boundaryProps ?: unknown;
+      // boundaryProps ?: unknown;
       getBreadcrumbs?: () => Breadcrumb[];
       fingerprint   ?: (error: E) => string;
     },
