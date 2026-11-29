@@ -125,9 +125,14 @@ type ErrorContext = {
   sessionId     : string        // Unique ID per page load ('rr_<random>')
   errorCount    : number        // Number of errors caught by this boundary
   timestamp     : number        // Date.now() at catch time
-  boundaryProps?: unknown       // Boundary props snapshot (via buildErrorContext)
 }
 ```
+
+<!-- Removed from the type above:
+  boundaryProps?: unknown       // Boundary props snapshot (via buildErrorContext)
+-->
+
+`ErrorContext` is plain, JSON-serializable data: no functions and no boundary props snapshot. `JSON.stringify` serializes `error` as `{}`; send its `name`, `message` and `stack` explicitly.
 
 ---
 
