@@ -86,6 +86,7 @@ type ErrorBoundaryProps<E extends Error = Error> = {
 | `fingerprint`       | `(error: E) => string`                                  | —           | Custom fingerprint                                                                           |
 | `contextBuilder`    | `(error, errorInfo, options) => ErrorContext`           | —           | Replaces the default `ErrorContext` builder. When set, automatic breadcrumb capture starts on mount |
 | `breadcrumbOptions` | `BreadcrumbTrailOptions`                                | `{}`        | `includeSearch`, `includeHash` (both `false` by default) and `beforeBreadcrumb` for the shared trail. Applied on mount, only with `contextBuilder` |
+| `focusFallback`     | `boolean`                                               | `false`     | Wraps the fallback in `<div role="alert" tabIndex={-1}>` and focuses it when it appears. With `false`, the fallback renders with no extra DOM |
 
 <!-- Removed rows:
 | `level`             | `'page' \| 'section' \| 'component'`                    | `'section'` | Semantic hint                                                                                |
