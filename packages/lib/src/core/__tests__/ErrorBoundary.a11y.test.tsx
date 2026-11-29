@@ -80,3 +80,48 @@ test("does not wrap the children while there is no error", () => {
 
   expect(container.innerHTML).toBe('<button type="button">ok</button>');
 });
+
+describe("DevOverlay", () => {
+  test("has role=alert when rendered by the boundary", () => {
+    render(
+      <ErrorBoundary devOverlay fallback={<p>oops</p>}>
+        <Bomb />
+      </ErrorBoundary>,
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent("react-rescuer dev overlay");
+  });
+
+  test("is not wrapped by focusFallback (a single alert)", () => {
+    render(
+      <ErrorBoundary devOverlay focusFallback fallback={<p>oops</p>}>
+        <Bomb />
+      </ErrorBoundary>,
+    );
+
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
+  test("has role=alert when rendered directly", () => {
+    const error = new Error("boom");
+
+    render(
+      <DevOverlay
+        error={error}
+        errorContext={{
+          error,
+          fingerprint   : "fp",
+          breadcrumbs   : [],
+          componentStack: "",
+          timestamp     : 1,
+          sessionId     : "s",
+          errorCount    : 1,
+        }}
+        resetError={() => {}}
+        retryCount={0}
+      />,
+    );
+
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+  });
+});
