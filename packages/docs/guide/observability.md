@@ -9,8 +9,9 @@ type ErrorContext = {
   // The captured Error object.
   error: Error
 
-  // Stable DJB2 hash of the error name + first 3 stack lines.
-  // Same for the same error at the same call site across page reloads.
+  // DJB2 hash (hex) of the error name + normalized message + first 3 normalized stack frames.
+  // Ignores ids, numbers, urls, file paths, chunk hashes and line:column, so the same
+  // error groups together across reloads and builds. See "How the fingerprint is computed".
   // Use it to deduplicate incidents in your monitoring backend.
   fingerprint: string
 
