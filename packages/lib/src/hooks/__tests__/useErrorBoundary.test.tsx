@@ -114,3 +114,39 @@ test("a non-Error value is normalized to an Error", () => {
   expect(caught?.message).toBe("plain string failure");
   expect(screen.getByText("caught: plain string failure")).toBeInTheDocument();
 });
+
+test("throws during the next render, without committing an extra render first", () => {
+  let commitsAfterClick = 0;
+  let clicked = false;
+
+  const Counter = () => {
+    const { showBoundary } = useErrorBoundary();
+
+    useEffect(() => {
+      if (clicked) commitsAfterClick++;
+    });
+
+    return (
+      <button
+        type="button"
+        onClick={() => {
+          clicked = true;
+          showBoundary(new Error("single render"));
+        }}
+      >
+        trigger
+      </button>
+    );
+  };
+
+  render(
+    <ErrorBoundary devOverlay={false} fallbackRender={renderFallback}>
+      <Counter />
+    </ErrorBoundary>,
+  );
+
+  fireEvent.click(screen.getByText("trigger"));
+
+  expect(screen.getByText("caught: single render")).toBeInTheDocument();
+  expect(commitsAfterClick).toBe(0);
+});
