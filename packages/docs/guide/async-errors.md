@@ -58,10 +58,6 @@ import { ErrorBoundary } from 'react-rescuer'
 
 ## How it works internally
 
-<!--
-`showBoundary` calls `setError(error)`, which updates internal state. A `useEffect` detects the change and calls `setShouldThrow(true)`. On the next render, the component throws synchronously — and the boundary catches it with `componentDidCatch`.
--->
-
 `showBoundary(error)` schedules a state update whose updater function throws:
 
 ```ts
