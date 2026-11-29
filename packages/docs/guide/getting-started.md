@@ -25,11 +25,11 @@ export function App() {
 }
 ```
 
-<!--
-That's the minimum. Everything else — recovery, observability, DevOverlay — is opt-in.
--->
-
 That's the minimum. Recovery and observability are opt-in. In development (`NODE_ENV === "development"`), a built-in DevOverlay replaces your fallback. Pass `devOverlay={false}` to always see your own fallback, or `devOverlay` to force the overlay. See [DevOverlay and your fallback](/guide/fallback#devoverlay-and-your-fallback).
+
+::: tip Next.js App Router
+Works in Next.js App Router; `ErrorBoundary` is a client component. The `react-rescuer`, `react-rescuer/hooks`, `react-rescuer/hoc` and `react-rescuer/testing` entry points ship with `"use client"`, so you can render `<ErrorBoundary>` directly from a Server Component. `react-rescuer/observability` and `react-rescuer/recovery` are plain logic without the directive, safe to import on the server.
+:::
 
 ## Import paths
 

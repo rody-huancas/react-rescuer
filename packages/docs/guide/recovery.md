@@ -63,10 +63,6 @@ import { ErrorBoundary } from 'react-rescuer'
 </ErrorBoundary>
 ```
 
-<!--
-Mientras quedan reintentos, el fallback se muestra brevemente y luego desaparece al resetear. Si los 3 reintentos fallan, el fallback queda visible permanentemente.
--->
-
 While retries remain, the fallback is shown for `retryDelay` ms and then the boundary resets on its own. If all 3 retries fail, the fallback stays visible until the user calls `resetError` (the "Try now" button) or a `resetKeys` value changes.
 
 ## Exponential backoff
@@ -112,10 +108,6 @@ class NetworkError extends Error { name = 'NetworkError' }
   <Dashboard />
 </ErrorBoundary>
 ```
-
-<!--
-Cuando `isRecoverable` devuelve `false`, el boundary llama a `reset('imperative')` inmediatamente — el fallback queda visible y no se programa ningún reintento.
--->
 
 When `isRecoverable` returns `false`, the boundary does not reset and does not schedule a retry: the fallback stays visible until `resetError` is called or a `resetKeys` value changes. `onMaxRetriesReached` is not called for non-recoverable errors.
 
@@ -167,10 +159,6 @@ const retryManager = new RetryManager(
 )
 ```
 
-<!--
-Úsalo dentro del callback `onError` de cada boundary:
--->
-
 Use it when you need retry state shared outside a single boundary. Don't combine it with the `recovery` prop on the same boundary, because the boundary would also retry on its own. Trigger the retry through `resetKeys`:
 
 ```tsx
@@ -211,41 +199,6 @@ function ManagedWidget({ id, children }: { id: string; children: React.ReactNode
 <ManagedWidget id="activity-feed"><ActivityFeed /></ManagedWidget>
 <ManagedWidget id="alerts-panel"><AlertsPanel /></ManagedWidget>
 ```
-
-<!--
-```tsx
-function ManagedWidget({ id, children }: { id: string; children: React.ReactNode }) {
-  return (
-    <ErrorBoundary
-      onError={(error, _info, ctx) => {
-        // Ask the manager if this boundary can retry
-        const { ok, delayMs } = retryManager.next(id, error, ctx)
-
-        if (ok) {
-          // Schedule the reset manually after the calculated delay
-          setTimeout(() => {
-            // resetError is not available in onError — trigger the reset
-            // via resetKeys or external state instead
-          }, delayMs)
-        }
-      }}
-      onReset={() => {
-        // Clear the counter when the boundary recovers
-        retryManager.reset(id)
-      }}
-      fallback={<p>Widget {id} failed.</p>}
-    >
-      {children}
-    </ErrorBoundary>
-  )
-}
-
-// Usage
-<ManagedWidget id="revenue-chart"><RevenueChart /></ManagedWidget>
-<ManagedWidget id="activity-feed"><ActivityFeed /></ManagedWidget>
-<ManagedWidget id="alerts-panel"><AlertsPanel /></ManagedWidget>
-```
--->
 
 ### `RetryManager` API
 

@@ -1,6 +1,5 @@
 import type React from "react";
 
-export type ErrorBoundaryLevel = "page"  | "section"    | "component";
 export type BreadcrumbType     = "click" | "navigation" | "custom";
 
 export type Breadcrumb = {
@@ -8,6 +7,18 @@ export type Breadcrumb = {
   timestamp : number;
   message  ?: string;
   data     ?: Record<string, unknown>;
+};
+
+export type BreadcrumbTrailOptions = {
+  /** Include `location.search` in navigation breadcrumbs. Default: `false`. */
+  includeSearch?: boolean;
+  /** Include `location.hash` in navigation breadcrumbs. Default: `false`. */
+  includeHash?: boolean;
+  /**
+   * Runs for every breadcrumb, automatic or added with `addBreadcrumb`.
+   * Return the (possibly modified) breadcrumb, or `null` to drop it.
+   */
+  beforeBreadcrumb?: (crumb: Breadcrumb) => Breadcrumb | null;
 };
 
 export type ErrorContext = {
@@ -18,7 +29,6 @@ export type ErrorContext = {
   timestamp      : number;
   sessionId      : string;
   errorCount     : number;
-  boundaryProps ?: unknown;
 };
 
 export type FallbackProps<E extends Error = Error> = {
@@ -40,9 +50,14 @@ export type ResetReason = "imperative" | "resetKeys" | "retry";
 export type ErrorBoundaryProps<E extends Error = Error> = {
   children: React.ReactNode;
 
-  level    ?: ErrorBoundaryLevel;
-  isolate  ?: boolean;
   resetKeys?: unknown[];
+
+  /**
+   * Wraps the fallback in `<div role="alert" tabIndex={-1}>` and focuses it when it appears,
+   * so screen readers announce it and keyboard focus isn't lost. Default `false`: the fallback
+   * renders exactly as given, with no extra DOM. Not applied to the DevOverlay.
+   */
+  focusFallback?: boolean;
 
   FallbackComponent?: React.ComponentType<FallbackProps<E>>;
   fallbackRender   ?: (props: FallbackProps<E>) => React.ReactNode;
@@ -67,6 +82,12 @@ export type ErrorBoundaryProps<E extends Error = Error> = {
 
   getBreadcrumbs?: () => Breadcrumb[];
   fingerprint   ?: (error: E) => string;
+  /**
+   * Options for the shared breadcrumb trail, applied when this boundary mounts.
+   * Only used when `contextBuilder` is set (that is what starts automatic capture).
+   * The trail is app-wide, so the last mounted boundary's options win.
+   */
+  breadcrumbOptions?: BreadcrumbTrailOptions;
   contextBuilder?: (
     error    : E,
     errorInfo: React.ErrorInfo,
@@ -74,7 +95,6 @@ export type ErrorBoundaryProps<E extends Error = Error> = {
       sessionId      : string;
       errorCount     : number;
       retryCount     : number;
-      boundaryProps ?: unknown;
       getBreadcrumbs?: () => Breadcrumb[];
       fingerprint   ?: (error: E) => string;
     },

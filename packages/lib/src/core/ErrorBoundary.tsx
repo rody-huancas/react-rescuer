@@ -3,6 +3,8 @@ import { ErrorContextContext } from "./context";
 import type { ErrorBoundaryProps, ErrorContext, FallbackProps, RecoveryStrategy, ResetReason } from "./types";
 // Static import: the overlay is chosen at runtime, so it must always be in the bundle.
 import { DevOverlay } from "../dev/DevOverlay";
+import { startBreadcrumbTracking } from "../observability/breadcrumbs";
+import { fingerprintError } from "../observability/fingerprint";
 
 type ErrorBoundaryState<E extends Error> = {
   error       : E | null;
@@ -11,8 +13,6 @@ type ErrorBoundaryState<E extends Error> = {
   retryCount  : number;
   errorCount  : number;
 };
-
-// declare function require(id: string): unknown;
 
 declare const process:
   | undefined
@@ -65,33 +65,7 @@ function safeComponentStack(stack: string | null | undefined) {
   return (stack ?? "").trim();
 }
 
-function defaultDjb2(input: string) {
-  let hash = 5381;
-
-  for (let i = 0; i < input.length; i++) {
-    hash = (hash * 33) ^ input.charCodeAt(i);
-  }
-
-  return (hash >>> 0).toString(16);
-}
-
-function defaultFingerprint(error: Error) {
-  const stack = typeof error.stack === "string" ? error.stack : "";
-  const lines = stack.split("\n").slice(0, 3).join("\n");
-
-  return defaultDjb2(`${error.name}\n${lines}`);
-}
-
-function snapshotBoundaryProps(props: Record<string, unknown>) {
-  const {
-    children         : _children,
-    FallbackComponent: _fc,
-    fallback         : _fb,
-    fallbackRender   : _fr,
-    ...rest
-  } = props;
-  return rest;
-}
+// Replaced by fingerprintError (single implementation shared with buildErrorContext).
 
 function maybeDispatchResetEvent(sessionId: string) {
   try {
@@ -110,10 +84,6 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
   ErrorBoundaryProps<E>,
   ErrorBoundaryState<E>
 > {
-  static defaultProps: Partial<ErrorBoundaryProps> = {
-    level  : "section",
-    isolate: false,
-  };
 
   state: ErrorBoundaryState<E> = {
     error       : null,
@@ -127,23 +97,28 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
   private pendingResetTimer: ReturnType<typeof setTimeout> | null = null;
   private retrySuccessTimer: ReturnType<typeof setTimeout> | null = null;
   private maxRetriesNotified = false;
+  private fallbackRef = React.createRef<HTMLDivElement>();
 
-  // componentWillUnmount() {
-  //   if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
-  // }
+  // Start capture on mount (not at catch time) so the first error already has breadcrumbs.
+  // Only when observability is opted into via contextBuilder; no-op during SSR.
+  componentDidMount() {
+    if (this.props.contextBuilder) startBreadcrumbTracking(this.props.breadcrumbOptions);
+  }
 
   componentWillUnmount() {
     this.clearRetryTimer();
     this.clearRetrySuccessCheck();
   }
 
-  // componentDidUpdate(prevProps: ErrorBoundaryProps<E>) {
   componentDidUpdate(prevProps: ErrorBoundaryProps<E>, prevState: ErrorBoundaryState<E>) {
     // Children rendered after a retry; confirm on the next tick because
     // componentDidCatch may still fire within this same commit.
     if (prevState.error && !this.state.error && this.state.retryCount > 0) {
       this.scheduleRetrySuccessCheck();
     }
+
+    // The fallback just appeared (the ref is only set when focusFallback wraps it).
+    if (!prevState.error && this.state.error) this.fallbackRef.current?.focus();
 
     if (!this.state.error) return;
 
@@ -159,16 +134,11 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
     const errorCount = this.state.errorCount + 1;
     const retryCount = this.state.retryCount;
 
-    const boundaryProps = snapshotBoundaryProps(
-      this.props as unknown as Record<string, unknown>,
-    );
-
     const contextBuilder = this.props.contextBuilder;
     const builderOptions: Parameters<NonNullable<ErrorBoundaryProps<E>["contextBuilder"]>>[2] = {
       sessionId: this.sessionId,
       errorCount,
       retryCount,
-      boundaryProps,
     };
 
     if (this.props.getBreadcrumbs) {
@@ -183,13 +153,12 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
       ? contextBuilder(error, errorInfo, builderOptions)
       : {
           error,
-          fingerprint   : (this.props.fingerprint?.(error) ?? defaultFingerprint(error)) as string,
+          fingerprint   : (this.props.fingerprint?.(error) ?? fingerprintError(error)) as string,
           breadcrumbs   : this.props.getBreadcrumbs?.() ?? [],
           componentStack: safeComponentStack(errorInfo.componentStack),
           timestamp     : Date.now(),
           sessionId     : this.sessionId,
           errorCount,
-          boundaryProps,
         };
 
     this.setState({ error, errorInfo, errorContext, errorCount });
@@ -259,23 +228,6 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
     });
   };
 
-  /*
-  private reset(reason: ResetReason) {
-    if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
-    this.pendingResetTimer = null;
-    this.props.onReset?.({ reason });
-
-    maybeDispatchResetEvent(this.sessionId);
-
-    this.setState({
-      error       : null,
-      errorInfo   : null,
-      errorContext: null,
-      retryCount  : reason === "retry" ? this.state.retryCount: 0,
-    });
-  }
-  */
-
   private scheduleRetry(delayMs: number) {
     if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
 
@@ -294,39 +246,6 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
     this.reset("imperative");
   };
 
-  /*
-  private resetError = () => {
-    const { error, errorContext } = this.state;
-    if (!error || !errorContext) return;
-
-    const recovery = this.props.recovery;
-    if (!recovery) {
-      this.reset("imperative");
-      return;
-    }
-
-    const isRecoverable = recovery.isRecoverable?.(error) ?? true;
-    if (!isRecoverable) {
-      this.reset("imperative");
-      return;
-    }
-
-    const nextAttempt = this.state.retryCount + 1;
-    if (nextAttempt > recovery.maxRetries) {
-      recovery.onMaxRetriesReached?.(error, errorContext);
-      return;
-    }
-
-    this.setState({ retryCount: nextAttempt });
-
-    const delay = typeof recovery.retryDelay === "function"
-      ? recovery.retryDelay(nextAttempt, error)
-      : typeof recovery.retryDelay === "number" ? recovery.retryDelay : 0;
-
-    this.scheduleRetry(delay);
-  };
-  */
-
   render() {
     const { error, errorContext } = this.state;
 
@@ -343,35 +262,11 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
     if (showDevOverlay) {
       return (
         <ErrorContextContext.Provider value={errorContext}>
-          <DevOverlay {...fallbackProps} />
+          {/* <DevOverlay {...fallbackProps} /> */}
+          <DevOverlay {...fallbackProps} maxRetries={this.props.recovery?.maxRetries} />
         </ErrorContextContext.Provider>
       );
     }
-
-    /*
-    const nodeEnv = process?.env?.NODE_ENV ?? "production";
-    if (nodeEnv === "development") {
-      // Rule: conditional import via require
-      let DevOverlay: React.ComponentType<FallbackProps<E>> | null = null;
-      try {
-        DevOverlay = (
-          require("../dev/DevOverlay") as {
-            DevOverlay: React.ComponentType<FallbackProps<E>>;
-          }
-        ).DevOverlay;
-      } catch {
-        DevOverlay = null;
-      }
-
-      if (DevOverlay) {
-        return (
-          <ErrorContextContext.Provider value={errorContext}>
-            <DevOverlay {...fallbackProps} />
-          </ErrorContextContext.Provider>
-        );
-      }
-    }
-    */
 
     const { FallbackComponent, fallbackRender, fallback } = this.props;
 
@@ -383,7 +278,13 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
 
     return (
       <ErrorContextContext.Provider value={errorContext}>
-        {node}
+        {this.props.focusFallback ? (
+          <div ref={this.fallbackRef} role="alert" tabIndex={-1}>
+            {node}
+          </div>
+        ) : (
+          node
+        )}
       </ErrorContextContext.Provider>
     );
   }

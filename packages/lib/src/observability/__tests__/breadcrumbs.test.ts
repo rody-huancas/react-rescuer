@@ -15,15 +15,14 @@ test("keeps a sliding window of 20 breadcrumbs", () => {
   expect(items[19]?.message).toBe("b24");
 });
 
-test("clears on react-rescuer:reset event", () => {
+test("does not clear on react-rescuer:reset event", () => {
   const trail = getBreadcrumbTrail();
-  
+
   trail.clear();
   addBreadcrumb({ type: "custom", message: "x" });
-  expect(trail.get()).toHaveLength(1);
 
   window.dispatchEvent(
     new CustomEvent("react-rescuer:reset", { detail: { sessionId: "rr" } }),
   );
-  expect(trail.get()).toHaveLength(0);
+  expect(trail.get()).toHaveLength(1);
 });

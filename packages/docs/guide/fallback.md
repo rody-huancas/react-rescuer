@@ -114,27 +114,6 @@ type FallbackProps<E extends Error = Error> = {
 }
 ```
 
-<!--
-```ts
-type FallbackProps<E extends Error = Error> = {
-  // The caught error. The generic E allows type narrowing.
-  error: E
-
-  // Structured context built at catch time.
-  // Includes fingerprint, breadcrumbs, sessionId, componentStack, etc.
-  errorContext: ErrorContext
-
-  // Clears the error state and re-renders children.
-  // If the `recovery` prop is active, applies the retry logic instead.
-  resetError: () => void
-
-  // Number of automatic retries performed so far.
-  // Is 0 if the `recovery` prop is not used or no retries have occurred.
-  retryCount: number
-}
-```
--->
-
 ## Reset with `resetKeys`
 
 `resetKeys` accepts an array of values. When any of them changes while the boundary is in the error state, it resets automatically — without the user having to click anything:
@@ -232,6 +211,30 @@ What each `ResetReason` means:
 | `'imperative'` | A call to `resetError()`. Always immediate, does not count against `maxRetries`                                 |
 | `'resetKeys'`  | A value in `resetKeys` changed while the boundary was showing the fallback                                    |
 
+## Accessibility — `focusFallback`
+
+By default the fallback renders exactly as you pass it, with no extra DOM. Set `focusFallback` to make it accessible out of the box:
+
+```tsx
+<ErrorBoundary focusFallback fallback={<p>Something went wrong.</p>}>
+  <Page />
+</ErrorBoundary>
+```
+
+With `focusFallback`, the boundary:
+
+- wraps your fallback in `<div role="alert" tabIndex={-1}>`, so screen readers announce it as soon as it appears;
+- moves keyboard focus to that wrapper when the fallback appears, so focus isn't lost on an element that was just unmounted.
+
+```html
+<!-- rendered DOM with focusFallback -->
+<div role="alert" tabindex="-1">
+  <p>Something went wrong.</p>
+</div>
+```
+
+It works with all three fallback modes. It's opt-in because the wrapper changes your DOM (and styling selectors such as `.parent > p`). If you already handle focus and roles in your own fallback, leave it off.
+
 ## DevOverlay and your fallback
 
 `ErrorBoundary` ships a built-in DevOverlay (error, stack, component tree, retries left, breadcrumbs). When it is shown, it replaces your fallback. The `devOverlay` prop decides at runtime:
@@ -248,6 +251,8 @@ What each `ResetReason` means:
   <Page />
 </ErrorBoundary>
 ```
+
+The DevOverlay always renders with `role="alert"`. `focusFallback` applies only to your fallback, not to the overlay.
 
 ## Narrowing the error type
 

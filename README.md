@@ -1,4 +1,3 @@
-<!-- # react-rescuer -->
 
 <p align="center">
   <picture>
@@ -6,14 +5,6 @@
     <img src="https://raw.githubusercontent.com/rody-huancas/react-rescuer/develop/packages/playground/public/logo-react-rescuer-lockup.png" alt="react-rescuer" width="420" />
   </picture>
 </p>
-
-<!--
-<p>
-  <a href="https://github.com/rody-huancas/react-rescuer">
-    <img src="https://raw.githubusercontent.com/rody-huancas/react-rescuer/develop/packages/playground/public/logo-react-rescuer.webp" alt="react-rescuer" width="520" />
-  </a>
-</p>
--->
 
 **Error boundaries for React 18 — with automatic recovery, observability, and zero config DevOverlay.**
 
@@ -134,7 +125,7 @@ Every error gives you a structured `ErrorContext` out of the box:
 ```ts
 type ErrorContext = {
   error: Error;
-  fingerprint: string; // stable hash across deploys
+  fingerprint: string; // groups the same error: name + normalized message + top stack frames
   breadcrumbs: Breadcrumb[]; // last 20 user actions before the crash
   componentStack: string;
   sessionId: string;
@@ -142,6 +133,8 @@ type ErrorContext = {
   timestamp: number;
 };
 ```
+
+The fingerprint ignores ids, numbers, URLs, file paths, chunk hashes and line:column, so the same error groups together across reloads and rebuilds. In minified builds, function names in the stack can change between deploys; pass a custom `fingerprint` if you need it to stay stable across them.
 
 Auto-capture clicks and navigation events, then attach them to the boundary:
 
@@ -163,13 +156,9 @@ addBreadcrumb({ type: "custom", message: "user submitted form" });
 </ErrorBoundary>;
 ```
 
-`getBreadcrumbTrail()` auto-starts on first call and captures `click`, `pushState`, `replaceState`, and `popstate`. Breadcrumbs clear on boundary reset.
+Automatic capture of `click`, `pushState`, `replaceState`, and `popstate` starts when the first boundary with a `contextBuilder` mounts, so the first error already has breadcrumbs. Without `contextBuilder`, nothing is patched. Navigation breadcrumbs keep only the `pathname` by default; use `breadcrumbOptions={{ includeSearch, includeHash, beforeBreadcrumb }}` to opt in to query/hash or to redact and drop breadcrumbs. Resetting a boundary doesn't clear the shared trail.
 
 ### DevOverlay
-
-<!--
-In `development`, `ErrorBoundary` automatically renders a built-in overlay with the error, stack, component tree, retries left, and breadcrumbs. No setup needed — it tree-shakes to zero in production.
--->
 
 `ErrorBoundary` can render a built-in overlay with the error, stack, component tree, retries left, and breadcrumbs in place of your fallback. The overlay is always part of the bundle; whether it shows is decided at runtime by the `devOverlay` prop:
 

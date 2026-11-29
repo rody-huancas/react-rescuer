@@ -228,38 +228,6 @@ test('calls onMaxRetriesReached once after retries are exhausted', () => {
 })
 ```
 
-<!--
-```tsx
-import { vi } from 'vitest'
-
-test('llama onMaxRetriesReached tras agotar reintentos', () => {
-  const onMaxRetriesReached = vi.fn()
-
-  const tb = createTestBoundary({
-    recovery: {
-      maxRetries          : 2,
-      retryDelay          : 0,   // 0 ms so the test doesn't wait
-      onMaxRetriesReached,
-    },
-  })
-
-  render(
-    <tb.Boundary>
-      <Bomb />
-    </tb.Boundary>
-  )
-
-  expect(tb).toHaveCaughtError()
-
-  // Simulate the two retries
-  tb.reset() // attempt 1
-  tb.reset() // attempt 2
-
-  expect(onMaxRetriesReached).toHaveBeenCalledTimes(1)
-})
-```
--->
-
 ## TypeScript — typing the matchers
 
 The custom matchers aren't in vitest's `@types` by default. Add the type declaration to your project:
