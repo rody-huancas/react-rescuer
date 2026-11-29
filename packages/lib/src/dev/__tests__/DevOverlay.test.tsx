@@ -22,7 +22,6 @@ test("renders error and breadcrumbs and calls resetError", () => {
     retryCount: 1,
   };
 
-  // render(<DevOverlay {...props} />);
   render(<DevOverlay {...props} maxRetries={3} />);
   // "boom" can appear both in the header and in the stack trace.
   expect(screen.getByText(/^Error: boom$/, { selector: "div" })).toBeInTheDocument();
