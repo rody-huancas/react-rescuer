@@ -114,27 +114,6 @@ type FallbackProps<E extends Error = Error> = {
 }
 ```
 
-<!--
-```ts
-type FallbackProps<E extends Error = Error> = {
-  // The caught error. The generic E allows type narrowing.
-  error: E
-
-  // Structured context built at catch time.
-  // Includes fingerprint, breadcrumbs, sessionId, componentStack, etc.
-  errorContext: ErrorContext
-
-  // Clears the error state and re-renders children.
-  // If the `recovery` prop is active, applies the retry logic instead.
-  resetError: () => void
-
-  // Number of automatic retries performed so far.
-  // Is 0 if the `recovery` prop is not used or no retries have occurred.
-  retryCount: number
-}
-```
--->
-
 ## Reset with `resetKeys`
 
 `resetKeys` accepts an array of values. When any of them changes while the boundary is in the error state, it resets automatically — without the user having to click anything:
