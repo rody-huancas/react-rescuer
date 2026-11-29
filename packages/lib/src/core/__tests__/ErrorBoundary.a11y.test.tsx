@@ -70,3 +70,13 @@ test("focus moves to the fallback when an error happens after mount", () => {
 
   expect(document.activeElement).toBe(screen.getByRole("alert"));
 });
+
+test("does not wrap the children while there is no error", () => {
+  const { container } = render(
+    <ErrorBoundary devOverlay={false} focusFallback fallback={<p>oops</p>}>
+      <Bomb explode={false} />
+    </ErrorBoundary>,
+  );
+
+  expect(container.innerHTML).toBe('<button type="button">ok</button>');
+});
