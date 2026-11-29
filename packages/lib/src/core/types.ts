@@ -1,6 +1,7 @@
 import type React from "react";
 
-export type ErrorBoundaryLevel = "page"  | "section"    | "component";
+// Removed with the unused `level` prop.
+// export type ErrorBoundaryLevel = "page"  | "section"    | "component";
 export type BreadcrumbType     = "click" | "navigation" | "custom";
 
 export type Breadcrumb = {
