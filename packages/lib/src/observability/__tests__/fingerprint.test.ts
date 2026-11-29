@@ -134,3 +134,20 @@ describe("distinct errors", () => {
     expect(fingerprintError(e1)).not.toBe(fingerprintError(e2));
   });
 });
+
+describe("errors without a stack", () => {
+  test("do not throw and use name + normalized message", () => {
+    const e1 = makeError("TypeError", "user 123 not found");
+    const e2 = makeError("TypeError", "user 456 not found");
+
+    expect(e1.stack).toBeUndefined();
+    expect(() => fingerprintError(e1)).not.toThrow();
+    expect(fingerprintError(e1)).toMatch(/^[0-9a-f]+$/);
+    expect(fingerprintError(e1)).toBe(fingerprintError(e2));
+  });
+
+  test("handle non-string stack, message and name", () => {
+    const weird = { name: undefined, message: undefined, stack: 42 } as unknown as Error;
+    expect(() => fingerprintError(weird)).not.toThrow();
+  });
+});
