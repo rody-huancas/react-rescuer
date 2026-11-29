@@ -134,16 +134,11 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
     const errorCount = this.state.errorCount + 1;
     const retryCount = this.state.retryCount;
 
-    // const boundaryProps = snapshotBoundaryProps(
-    //   this.props as unknown as Record<string, unknown>,
-    // );
-
     const contextBuilder = this.props.contextBuilder;
     const builderOptions: Parameters<NonNullable<ErrorBoundaryProps<E>["contextBuilder"]>>[2] = {
       sessionId: this.sessionId,
       errorCount,
       retryCount,
-      // boundaryProps,
     };
 
     if (this.props.getBreadcrumbs) {
@@ -164,7 +159,6 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
           timestamp     : Date.now(),
           sessionId     : this.sessionId,
           errorCount,
-          // boundaryProps,
         };
 
     this.setState({ error, errorInfo, errorContext, errorCount });
