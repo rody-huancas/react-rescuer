@@ -58,7 +58,26 @@ import { ErrorBoundary } from 'react-rescuer'
 
 ## How it works internally
 
+<!--
 `showBoundary` calls `setError(error)`, which updates internal state. A `useEffect` detects the change and calls `setShouldThrow(true)`. On the next render, the component throws synchronously — and the boundary catches it with `componentDidCatch`.
+-->
+
+`showBoundary(error)` schedules a state update whose updater function throws:
+
+```ts
+setState(() => {
+  throw error
+})
+```
+
+React runs that updater while it re-renders the component, so the error is thrown **during render** — exactly where error boundaries work — and the nearest `ErrorBoundary` catches it with `componentDidCatch`. This means:
+
+- **One render.** The component doesn't commit an extra render or wait for an effect before throwing.
+- **Works anywhere.** Event handlers, `setTimeout`, promise callbacks and code after an `await` all work, because the throw happens later, inside React's render, not in your callback.
+- **The same error object can be shown again.** Each call schedules a new updater, so calling `showBoundary(sameError)` after a reset throws again (a state value would be ignored when unchanged).
+- **Non-`Error` values are normalized.** If you pass something that isn't an `Error` (for example, a rejected string), it is wrapped as `new Error(String(value))` before being thrown.
+
+`showBoundary` keeps the same identity across renders, so it's safe to list it in effect dependencies.
 
 ## Common patterns
 
