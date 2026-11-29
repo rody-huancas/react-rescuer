@@ -44,3 +44,13 @@ describe.each(modes)("focusFallback with %s", (_label, mode) => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });
+
+test("focusFallback={false} renders exactly like the default", () => {
+  const { container } = render(
+    <ErrorBoundary devOverlay={false} focusFallback={false} fallback={<p>oops</p>}>
+      <Bomb />
+    </ErrorBoundary>,
+  );
+
+  expect(container.innerHTML).toBe("<p>oops</p>");
+});
