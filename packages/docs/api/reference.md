@@ -120,7 +120,7 @@ Built automatically by the boundary on every `componentDidCatch`:
 ```ts
 type ErrorContext = {
   error         : Error         // The original Error object
-  fingerprint   : string        // Stable DJB2 hash of the error
+  fingerprint   : string        // DJB2 hash of name + normalized message + top 3 normalized frames
   breadcrumbs   : Breadcrumb[]  // Last ≤20 user actions
   componentStack: string        // React component tree
   sessionId     : string        // Unique ID per page load ('rr_<random>')
