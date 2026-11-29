@@ -103,3 +103,14 @@ test("works from async code after an await", async () => {
   expect(await screen.findByText("caught: after await")).toBeInTheDocument();
   expect(onError).toHaveBeenCalledTimes(1);
 });
+
+test("a non-Error value is normalized to an Error", () => {
+  const { onError } = renderWithBoundary("plain string failure");
+
+  fireEvent.click(screen.getByText("trigger"));
+
+  const caught = onError.mock.calls[0]?.[0];
+  expect(caught).toBeInstanceOf(Error);
+  expect(caught?.message).toBe("plain string failure");
+  expect(screen.getByText("caught: plain string failure")).toBeInTheDocument();
+});
