@@ -13,7 +13,6 @@ test("renders error and breadcrumbs and calls resetError", () => {
     timestamp     : 1,
     sessionId     : "s",
     errorCount    : 1,
-    // boundaryProps : { recovery: { maxRetries: 3 } },
   };
 
   const props: FallbackProps = {
