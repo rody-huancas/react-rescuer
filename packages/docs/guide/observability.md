@@ -45,7 +45,11 @@ type ErrorContext = {
 
 ## `buildErrorContext` — full observability in one line
 
+<!--
 Pass it as `contextBuilder` to enable automatic breadcrumbs, fingerprinting, and `boundaryProps` capture:
+-->
+
+Pass it as `contextBuilder` to enable automatic breadcrumbs and fingerprinting:
 
 ```tsx
 import { ErrorBoundary } from 'react-rescuer'
