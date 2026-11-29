@@ -87,16 +87,17 @@ function defaultFingerprint(error: Error) {
 }
 */
 
-function snapshotBoundaryProps(props: Record<string, unknown>) {
-  const {
-    children         : _children,
-    FallbackComponent: _fc,
-    fallback         : _fb,
-    fallbackRender   : _fr,
-    ...rest
-  } = props;
-  return rest;
-}
+// ErrorContext no longer carries a props snapshot (user data in resetKeys, non-serializable functions).
+// function snapshotBoundaryProps(props: Record<string, unknown>) {
+//   const {
+//     children         : _children,
+//     FallbackComponent: _fc,
+//     fallback         : _fb,
+//     fallbackRender   : _fr,
+//     ...rest
+//   } = props;
+//   return rest;
+// }
 
 function maybeDispatchResetEvent(sessionId: string) {
   try {
@@ -170,16 +171,16 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
     const errorCount = this.state.errorCount + 1;
     const retryCount = this.state.retryCount;
 
-    const boundaryProps = snapshotBoundaryProps(
-      this.props as unknown as Record<string, unknown>,
-    );
+    // const boundaryProps = snapshotBoundaryProps(
+    //   this.props as unknown as Record<string, unknown>,
+    // );
 
     const contextBuilder = this.props.contextBuilder;
     const builderOptions: Parameters<NonNullable<ErrorBoundaryProps<E>["contextBuilder"]>>[2] = {
       sessionId: this.sessionId,
       errorCount,
       retryCount,
-      boundaryProps,
+      // boundaryProps,
     };
 
     if (this.props.getBreadcrumbs) {
@@ -200,7 +201,7 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
           timestamp     : Date.now(),
           sessionId     : this.sessionId,
           errorCount,
-          boundaryProps,
+          // boundaryProps,
         };
 
     this.setState({ error, errorInfo, errorContext, errorCount });
