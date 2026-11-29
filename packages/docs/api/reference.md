@@ -97,17 +97,6 @@ type FallbackProps<E extends Error = Error> = {
 }
 ```
 
-<!--
-```ts
-type FallbackProps<E extends Error = Error> = {
-  error       : E             // The caught error
-  errorContext: ErrorContext  // Structured context (fingerprint, breadcrumbs, etc.)
-  resetError  : () => void    // Clears the error state and re-renders children
-  retryCount  : number        // Number of automatic retries performed
-}
-```
--->
-
 ---
 
 ### `ErrorContext`
@@ -184,15 +173,6 @@ type ResetReason =
   | 'resetKeys'   // a value in resetKeys changed
   | 'retry'       // automatic retry scheduled by the boundary (recovery prop, after retryDelay)
 ```
-
-<!--
-```ts
-type ResetReason =
-  | 'imperative'  // resetError() called manually from the fallback
-  | 'resetKeys'   // a value in resetKeys changed
-  | 'retry'       // an automatic retry via the recovery prop
-```
--->
 
 ---
 
