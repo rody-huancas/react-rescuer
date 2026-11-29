@@ -99,10 +99,6 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
   private maxRetriesNotified = false;
   private fallbackRef = React.createRef<HTMLDivElement>();
 
-  // componentWillUnmount() {
-  //   if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
-  // }
-
   // Start capture on mount (not at catch time) so the first error already has breadcrumbs.
   // Only when observability is opted into via contextBuilder; no-op during SSR.
   componentDidMount() {
@@ -114,7 +110,6 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
     this.clearRetrySuccessCheck();
   }
 
-  // componentDidUpdate(prevProps: ErrorBoundaryProps<E>) {
   componentDidUpdate(prevProps: ErrorBoundaryProps<E>, prevState: ErrorBoundaryState<E>) {
     // Children rendered after a retry; confirm on the next tick because
     // componentDidCatch may still fire within this same commit.
@@ -239,23 +234,6 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
     });
   };
 
-  /*
-  private reset(reason: ResetReason) {
-    if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
-    this.pendingResetTimer = null;
-    this.props.onReset?.({ reason });
-
-    maybeDispatchResetEvent(this.sessionId);
-
-    this.setState({
-      error       : null,
-      errorInfo   : null,
-      errorContext: null,
-      retryCount  : reason === "retry" ? this.state.retryCount: 0,
-    });
-  }
-  */
-
   private scheduleRetry(delayMs: number) {
     if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
 
@@ -273,39 +251,6 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
     if (!this.state.error) return;
     this.reset("imperative");
   };
-
-  /*
-  private resetError = () => {
-    const { error, errorContext } = this.state;
-    if (!error || !errorContext) return;
-
-    const recovery = this.props.recovery;
-    if (!recovery) {
-      this.reset("imperative");
-      return;
-    }
-
-    const isRecoverable = recovery.isRecoverable?.(error) ?? true;
-    if (!isRecoverable) {
-      this.reset("imperative");
-      return;
-    }
-
-    const nextAttempt = this.state.retryCount + 1;
-    if (nextAttempt > recovery.maxRetries) {
-      recovery.onMaxRetriesReached?.(error, errorContext);
-      return;
-    }
-
-    this.setState({ retryCount: nextAttempt });
-
-    const delay = typeof recovery.retryDelay === "function"
-      ? recovery.retryDelay(nextAttempt, error)
-      : typeof recovery.retryDelay === "number" ? recovery.retryDelay : 0;
-
-    this.scheduleRetry(delay);
-  };
-  */
 
   render() {
     const { error, errorContext } = this.state;
