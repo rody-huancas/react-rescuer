@@ -134,6 +134,7 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
   private pendingResetTimer: ReturnType<typeof setTimeout> | null = null;
   private retrySuccessTimer: ReturnType<typeof setTimeout> | null = null;
   private maxRetriesNotified = false;
+  private fallbackRef = React.createRef<HTMLDivElement>();
 
   // componentWillUnmount() {
   //   if (this.pendingResetTimer) clearTimeout(this.pendingResetTimer);
@@ -395,9 +396,21 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
     else if (fallbackRender) node = fallbackRender(fallbackProps);
     else node = fallback ?? null;
 
+    // return (
+    //   <ErrorContextContext.Provider value={errorContext}>
+    //     {node}
+    //   </ErrorContextContext.Provider>
+    // );
+
     return (
       <ErrorContextContext.Provider value={errorContext}>
-        {node}
+        {this.props.focusFallback ? (
+          <div ref={this.fallbackRef} role="alert" tabIndex={-1}>
+            {node}
+          </div>
+        ) : (
+          node
+        )}
       </ErrorContextContext.Provider>
     );
   }
