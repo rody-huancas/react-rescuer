@@ -53,8 +53,9 @@ export type ResetReason = "imperative" | "resetKeys" | "retry";
 export type ErrorBoundaryProps<E extends Error = Error> = {
   children: React.ReactNode;
 
-  level    ?: ErrorBoundaryLevel;
-  isolate  ?: boolean;
+  // Removed: declared but never read by any code.
+  // level    ?: ErrorBoundaryLevel;
+  // isolate  ?: boolean;
   resetKeys?: unknown[];
 
   FallbackComponent?: React.ComponentType<FallbackProps<E>>;
