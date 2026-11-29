@@ -1,8 +1,8 @@
 # Automatic Recovery
 
-La prop `recovery` convierte un boundary pasivo en un sistema de reintentos automáticos: cuando se captura un error, espera el tiempo configurado y vuelve a montar los children sin que el usuario tenga que hacer nada.
+The `recovery` prop turns a passive boundary into an automatic retry system: when an error is caught, it waits the configured time and re-mounts the children without the user having to do anything.
 
-## La prop `recovery`
+## The `recovery` prop
 
 ```ts
 type RecoveryStrategy<E extends Error = Error> = {
@@ -24,7 +24,22 @@ type RecoveryStrategy<E extends Error = Error> = {
 }
 ```
 
-## Ejemplo básico
+## Recovery flow
+
+Retries are automatic. You configure `recovery` and the boundary handles the rest:
+
+1. A child throws and the boundary catches the error. The fallback is rendered.
+2. If the error is recoverable (`isRecoverable` returns `true` or is omitted) and `retryCount < maxRetries`, the boundary increments `retryCount` and schedules a reset after `retryDelay`. When the timer fires, it resets with reason `'retry'` and re-mounts the children. You don't need to call `resetError`.
+3. If the children render without throwing, the retry succeeded: `retryCount` goes back to `0`, so a later, unrelated error starts again with the full `maxRetries` budget.
+4. If they throw again, the cycle repeats from step 2 with the next attempt number.
+5. Once `retryCount` reaches `maxRetries`, `onMaxRetriesReached` is called **once** and the fallback stays visible. No more retries are scheduled.
+6. If `isRecoverable` returns `false`, no retry is scheduled and `onMaxRetriesReached` is not called: the fallback stays visible.
+
+`resetError` (from `FallbackProps`) is the manual escape hatch. It always resets immediately with reason `'imperative'`, cancels any pending automatic retry, does not count against `maxRetries`, and keeps working after retries are exhausted. It also resets `retryCount` to `0`. A `resetKeys` change behaves the same way, with reason `'resetKeys'`.
+
+Pending timers are cleared when the boundary unmounts.
+
+## Basic example
 
 ```tsx
 import { ErrorBoundary } from 'react-rescuer'
@@ -34,11 +49,13 @@ import { ErrorBoundary } from 'react-rescuer'
     maxRetries: 3,   // up to 3 automatic retries
     retryDelay: 500, // wait 500 ms between each attempt
   }}
-  fallbackRender={({ error, retryCount }) => (
+  fallbackRender={({ error, retryCount, resetError }) => (
     <div>
       <p>{error.message}</p>
-      {/* retryCount shows how many retries have been made */}
+      {/* retryCount is the current automatic attempt (0 before the first one is scheduled) */}
       <p>Retrying… attempt {retryCount} of 3</p>
+      {/* Optional: lets the user retry right away, even after the 3 attempts are used up */}
+      <button type="button" onClick={resetError}>Try now</button>
     </div>
   )}
 >
@@ -46,11 +63,11 @@ import { ErrorBoundary } from 'react-rescuer'
 </ErrorBoundary>
 ```
 
-Mientras quedan reintentos, el fallback se muestra brevemente y luego desaparece al resetear. Si los 3 reintentos fallan, el fallback queda visible permanentemente.
+While retries remain, the fallback is shown for `retryDelay` ms and then the boundary resets on its own. If all 3 retries fail, the fallback stays visible until the user calls `resetError` (the "Try now" button) or a `resetKeys` value changes.
 
-## Backoff exponencial
+## Exponential backoff
 
-El patrón más común: duplicar el delay en cada intento para no saturar un servicio caído:
+The most common pattern: double the delay on each attempt so you don't overwhelm a service that's down:
 
 ```tsx
 <ErrorBoundary
@@ -67,9 +84,9 @@ El patrón más común: duplicar el delay en cada intento para no saturar un ser
 </ErrorBoundary>
 ```
 
-## `isRecoverable` — errores no recuperables
+## `isRecoverable` — non-recoverable errors
 
-Usa `isRecoverable` para saltar la lógica de reintentos en errores que no van a resolverse solos:
+Use `isRecoverable` to skip the retry logic for errors that won't resolve on their own:
 
 ```tsx
 class AuthError extends Error { name = 'AuthError' }
@@ -92,9 +109,9 @@ class NetworkError extends Error { name = 'NetworkError' }
 </ErrorBoundary>
 ```
 
-Cuando `isRecoverable` devuelve `false`, el boundary llama a `reset('imperative')` inmediatamente — el fallback queda visible y no se programa ningún reintento.
+When `isRecoverable` returns `false`, the boundary does not reset and does not schedule a retry: the fallback stays visible until `resetError` is called or a `resetKeys` value changes. `onMaxRetriesReached` is not called for non-recoverable errors.
 
-## `onMaxRetriesReached` — cuando se agotan los reintentos
+## `onMaxRetriesReached` — when retries are exhausted
 
 ```tsx
 <ErrorBoundary
@@ -119,9 +136,11 @@ Cuando `isRecoverable` devuelve `false`, el boundary llama a `reset('imperative'
 </ErrorBoundary>
 ```
 
-## `RetryManager` — orquestación de múltiples boundaries
+`onMaxRetriesReached` fires exactly once per exhaustion, at the moment the last allowed retry fails. The fallback then stays visible. After a manual `resetError`, a `resetKeys` change, or a successful retry, the counter starts from `0` and the callback can fire again if the new attempts are also exhausted.
 
-Cuando tienes un dashboard con varios widgets independientes, `RetryManager` centraliza el estado de reintentos para todos ellos:
+## `RetryManager` — orchestrating multiple boundaries
+
+When you have a dashboard with several independent widgets, `RetryManager` centralizes the retry state for all of them:
 
 ```tsx
 import { RetryManager, createExponentialBackoff } from 'react-rescuer/recovery'
@@ -140,29 +159,35 @@ const retryManager = new RetryManager(
 )
 ```
 
-Úsalo dentro del callback `onError` de cada boundary:
+Use it when you need retry state shared outside a single boundary. Don't combine it with the `recovery` prop on the same boundary, because the boundary would also retry on its own. Trigger the retry through `resetKeys`:
 
 ```tsx
+import { useState } from 'react'
+
 function ManagedWidget({ id, children }: { id: string; children: React.ReactNode }) {
+  // Bumping this key resets the boundary (reason 'resetKeys')
+  const [retryKey, setRetryKey] = useState(0)
+
   return (
     <ErrorBoundary
+      resetKeys={[retryKey]}
       onError={(error, _info, ctx) => {
         // Ask the manager if this boundary can retry
         const { ok, delayMs } = retryManager.next(id, error, ctx)
 
         if (ok) {
-          // Schedule the reset manually after the calculated delay
-          setTimeout(() => {
-            // resetError is not available in onError — trigger the reset
-            // via resetKeys or external state instead
-          }, delayMs)
+          setTimeout(() => setRetryKey((k) => k + 1), delayMs)
         }
       }}
-      onReset={() => {
-        // Clear the counter when the boundary recovers
-        retryManager.reset(id)
+      onReset={({ reason }) => {
+        // Clear the counter only when the user resets manually
+        if (reason === 'imperative') retryManager.reset(id)
       }}
-      fallback={<p>Widget {id} failed.</p>}
+      fallbackRender={({ resetError }) => (
+        <p>
+          Widget {id} failed. <button type="button" onClick={resetError}>Try again</button>
+        </p>
+      )}
     >
       {children}
     </ErrorBoundary>
@@ -175,7 +200,7 @@ function ManagedWidget({ id, children }: { id: string; children: React.ReactNode
 <ManagedWidget id="alerts-panel"><AlertsPanel /></ManagedWidget>
 ```
 
-### API de `RetryManager`
+### `RetryManager` API
 
 ```ts
 class RetryManager<E extends Error = Error> {
@@ -220,4 +245,4 @@ backoff(5) // 4000
 backoff(7) // 10000  ← capped at maxMs
 ```
 
-Devuelve un `BackoffFn` — `(attempt: number) => number` — listo para pasarlo al constructor de `RetryManager`.
+Returns a `BackoffFn` — `(attempt: number) => number` — ready to pass to the `RetryManager` constructor.

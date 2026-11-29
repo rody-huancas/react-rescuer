@@ -1,6 +1,6 @@
 # API Reference
 
-Referencia completa de todos los tipos exportados y entry points de `react-rescuer`.
+Complete reference for every exported type and entry point in `react-rescuer`.
 
 ## Entry points
 
@@ -19,7 +19,7 @@ import { addBreadcrumb, buildErrorContext, fingerprintError, getBreadcrumbTrail,
 
 ### `ErrorBoundary<E extends Error = Error>`
 
-Componente de clase. Captura errores de render en su subárbol.
+Class component. Catches render errors in its subtree.
 
 ```ts
 type ErrorBoundaryProps<E extends Error = Error> = {
@@ -40,9 +40,15 @@ type ErrorBoundaryProps<E extends Error = Error> = {
   // Automatic retries
   recovery?: RecoveryStrategy<E>
 
+  // Built-in DevOverlay, decided at runtime
+  // true → always, false → never (your fallback renders), undefined → only when NODE_ENV === 'development'
+  devOverlay?: boolean
+
   // Observability — replace or complement the default contextBuilder
   getBreadcrumbs?: () => Breadcrumb[]
   fingerprint   ?: (error: E) => string
+  // Shared breadcrumb trail options, applied on mount when contextBuilder is set
+  breadcrumbOptions?: BreadcrumbTrailOptions
   contextBuilder?: (
     error    : E,
     errorInfo: React.ErrorInfo,
@@ -50,30 +56,44 @@ type ErrorBoundaryProps<E extends Error = Error> = {
       sessionId      : string
       errorCount     : number
       retryCount     : number
-      boundaryProps ?: unknown
       getBreadcrumbs?: () => Breadcrumb[]
       fingerprint   ?: (error: E) => string
     }
   ) => ErrorContext
 
-  // Semantic hint (does not affect current behavior)
-  level  ?: 'page' | 'section' | 'component' // default: 'section'
-  isolate?: boolean                          // default: false
+  // Accessibility: wrap the fallback in <div role="alert" tabIndex={-1}> and focus it
+  focusFallback?: boolean // default: false
 }
 ```
+
+| Prop                | Type                                                    | Default     | Description                                                                                  |
+| ------------------- | ------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------- |
+| `fallback`          | `React.ReactNode`                                       | —           | Static fallback node                                                                         |
+| `fallbackRender`    | `(props: FallbackProps<E>) => React.ReactNode`          | —           | Render-prop fallback                                                                         |
+| `FallbackComponent` | `React.ComponentType<FallbackProps<E>>`                 | —           | Component fallback                                                                           |
+| `resetKeys`         | `unknown[]`                                             | —           | Resets the boundary (reason `'resetKeys'`) when any value changes                            |
+| `onError`           | `(error, errorInfo, errorContext) => void`              | —           | Called on every caught error                                                                 |
+| `onReset`           | `(details: { reason: ResetReason }) => void`            | —           | Called on every reset                                                                        |
+| `recovery`          | `RecoveryStrategy<E>`                                   | —           | Automatic retries, scheduled by the boundary after `retryDelay`                              |
+| `devOverlay`        | `boolean`                                               | `undefined` | `true`: always show the DevOverlay. `false`: never (fallback renders). `undefined`: only in development |
+| `getBreadcrumbs`    | `() => Breadcrumb[]`                                    | —           | Custom breadcrumb source                                                                     |
+| `fingerprint`       | `(error: E) => string`                                  | —           | Custom fingerprint                                                                           |
+| `contextBuilder`    | `(error, errorInfo, options) => ErrorContext`           | —           | Replaces the default `ErrorContext` builder. When set, automatic breadcrumb capture starts on mount |
+| `breadcrumbOptions` | `BreadcrumbTrailOptions`                                | `{}`        | `includeSearch`, `includeHash` (both `false` by default) and `beforeBreadcrumb` for the shared trail. Applied on mount, only with `contextBuilder` |
+| `focusFallback`     | `boolean`                                               | `false`     | Wraps the fallback in `<div role="alert" tabIndex={-1}>` and focuses it when it appears. With `false`, the fallback renders with no extra DOM |
 
 ---
 
 ### `FallbackProps<E extends Error = Error>`
 
-Props recibidas por `fallbackRender` y `FallbackComponent`:
+Props received by `fallbackRender` and `FallbackComponent`:
 
 ```ts
 type FallbackProps<E extends Error = Error> = {
   error       : E             // The caught error
   errorContext: ErrorContext  // Structured context (fingerprint, breadcrumbs, etc.)
-  resetError  : () => void    // Clears the error state and re-renders children
-  retryCount  : number        // Number of automatic retries performed
+  resetError  : () => void    // Resets immediately (reason 'imperative'); works even after maxRetries
+  retryCount  : number        // Current automatic attempt; back to 0 after a successful retry or manual reset
 }
 ```
 
@@ -81,20 +101,21 @@ type FallbackProps<E extends Error = Error> = {
 
 ### `ErrorContext`
 
-Construido automáticamente por el boundary en cada `componentDidCatch`:
+Built automatically by the boundary on every `componentDidCatch`:
 
 ```ts
 type ErrorContext = {
   error         : Error         // The original Error object
-  fingerprint   : string        // Stable DJB2 hash of the error
+  fingerprint   : string        // DJB2 hash of name + normalized message + top 3 normalized frames
   breadcrumbs   : Breadcrumb[]  // Last ≤20 user actions
   componentStack: string        // React component tree
   sessionId     : string        // Unique ID per page load ('rr_<random>')
   errorCount    : number        // Number of errors caught by this boundary
   timestamp     : number        // Date.now() at catch time
-  boundaryProps?: unknown       // Boundary props snapshot (via buildErrorContext)
 }
 ```
+
+`ErrorContext` is plain, JSON-serializable data: no functions and no boundary props snapshot. `JSON.stringify` serializes `error` as `{}`; send its `name`, `message` and `stack` explicitly.
 
 ---
 
@@ -106,6 +127,20 @@ type RecoveryStrategy<E extends Error = Error> = {
   retryDelay         ?: number | ((attempt: number, error: E) => number)
   isRecoverable      ?: (error: E) => boolean
   onMaxRetriesReached?: (error: E, context: ErrorContext) => void
+}
+```
+
+When a recoverable error is caught and `retryCount < maxRetries`, the boundary schedules a reset (reason `'retry'`) after `retryDelay`. You don't need to call `resetError`. `retryCount` goes back to `0` after a successful retry. When `maxRetries` is reached, `onMaxRetriesReached` is called once and the fallback stays visible.
+
+---
+
+### `BreadcrumbTrailOptions`
+
+```ts
+type BreadcrumbTrailOptions = {
+  includeSearch   ?: boolean  // include location.search in navigation breadcrumbs (default: false)
+  includeHash     ?: boolean  // include location.hash in navigation breadcrumbs (default: false)
+  beforeBreadcrumb?: (crumb: Breadcrumb) => Breadcrumb | null  // modify, or return null to drop
 }
 ```
 
@@ -130,17 +165,9 @@ type Breadcrumb = {
 
 ```ts
 type ResetReason =
-  | 'imperative'  // resetError() called manually from the fallback
+  | 'imperative'  // resetError() — immediate, does not count against maxRetries
   | 'resetKeys'   // a value in resetKeys changed
-  | 'retry'       // an automatic retry via the recovery prop
-```
-
----
-
-### `ErrorBoundaryLevel`
-
-```ts
-type ErrorBoundaryLevel = 'page' | 'section' | 'component'
+  | 'retry'       // automatic retry scheduled by the boundary (recovery prop, after retryDelay)
 ```
 
 ---
@@ -149,7 +176,7 @@ type ErrorBoundaryLevel = 'page' | 'section' | 'component'
 
 ### `useErrorBoundary<E extends Error = Error>()`
 
-Permite reenviar errores de event handlers y código async al boundary más cercano.
+Forwards errors from event handlers and async code to the nearest boundary.
 
 ```ts
 function useErrorBoundary<E extends Error = Error>(): {
@@ -157,20 +184,20 @@ function useErrorBoundary<E extends Error = Error>(): {
 }
 ```
 
-Lanza el error en el siguiente ciclo de render, donde `componentDidCatch` lo captura normalmente.
+Schedules a state update whose updater throws, so the error is thrown during the next render and the nearest boundary catches it with `componentDidCatch`. Works from event handlers and async code, can show the same error object again after a reset, and wraps non-`Error` values as `new Error(String(value))`. `showBoundary` has a stable identity.
 
 ---
 
 ### `useErrorContext()`
 
-Devuelve el `ErrorContext` del boundary activo más cercano.
+Returns the `ErrorContext` of the nearest active boundary.
 
 ```ts
 function useErrorContext(): ErrorContext
 ```
 
 ::: warning
-Lanza `Error("useErrorContext must be used within an ErrorBoundary fallback")` si se llama fuera de un fallback activo. Solo es seguro dentro de `FallbackComponent` o `fallbackRender`.
+Throws `Error("useErrorContext must be used within an ErrorBoundary fallback")` if called outside an active fallback. Only safe inside `FallbackComponent` or `fallbackRender`.
 :::
 
 ---
@@ -179,7 +206,7 @@ Lanza `Error("useErrorContext must be used within an ErrorBoundary fallback")` s
 
 ### `withErrorBoundary(Component, options?)`
 
-Envuelve un componente con un `ErrorBoundary`. `options` acepta todas las props de `ErrorBoundaryProps` excepto `children`.
+Wraps a component in an `ErrorBoundary`. `options` accepts every `ErrorBoundaryProps` prop except `children`.
 
 ```ts
 function withErrorBoundary<P extends object>(
@@ -188,7 +215,7 @@ function withErrorBoundary<P extends object>(
 ): React.ComponentType<P>
 ```
 
-El `displayName` del componente resultante será `withErrorBoundary(NombreOriginal)`.
+The resulting component's `displayName` is `withErrorBoundary(OriginalName)`.
 
 ---
 
@@ -196,7 +223,7 @@ El `displayName` del componente resultante será `withErrorBoundary(NombreOrigin
 
 ### `buildErrorContext`
 
-Implementación de referencia del `contextBuilder`. Usa el singleton `BreadcrumbTrail` para capturar breadcrumbs automáticamente.
+Reference implementation of `contextBuilder`. Uses the `BreadcrumbTrail` singleton to capture breadcrumbs automatically.
 
 ```ts
 function buildErrorContext<E extends Error = Error>(
@@ -206,7 +233,6 @@ function buildErrorContext<E extends Error = Error>(
     sessionId      : string
     errorCount     : number
     retryCount     : number
-    boundaryProps ?: unknown
     getBreadcrumbs?: () => Breadcrumb[]
     fingerprint   ?: (error: E) => string
   }
@@ -217,7 +243,7 @@ function buildErrorContext<E extends Error = Error>(
 
 ### `addBreadcrumb(input)`
 
-Añade una entrada al singleton `BreadcrumbTrail`:
+Adds an entry to the `BreadcrumbTrail` singleton:
 
 ```ts
 function addBreadcrumb(input: {
@@ -232,10 +258,32 @@ function addBreadcrumb(input: {
 
 ### `getBreadcrumbTrail()`
 
-Devuelve el singleton `BreadcrumbTrail`. Lo arranca en el primer uso (instala listeners de click y navegación).
+Returns the `BreadcrumbTrail` singleton. Starts it on first use (installs click and navigation listeners).
 
 ```ts
 function getBreadcrumbTrail(): BreadcrumbTrail
+```
+
+The singleton is stored on `globalThis`, so `react-rescuer` and `react-rescuer/observability` share the same trail.
+
+---
+
+### `configureBreadcrumbs(options)`
+
+Merges options into the shared trail (and starts it if needed).
+
+```ts
+function configureBreadcrumbs(options: BreadcrumbTrailOptions): void
+```
+
+---
+
+### `startBreadcrumbTracking(options?)`
+
+Starts automatic capture on the shared trail. Idempotent, and a no-op without `window` (SSR). `ErrorBoundary` calls it on mount when `contextBuilder` is set.
+
+```ts
+function startBreadcrumbTracking(options?: BreadcrumbTrailOptions): void
 ```
 
 ---
@@ -244,25 +292,37 @@ function getBreadcrumbTrail(): BreadcrumbTrail
 
 ```ts
 class BreadcrumbTrail {
-  start(): void   // installs event listeners (click, pushState, replaceState, popstate)
-  stop(): void    // removes all event listeners
-  add(input: Omit<Breadcrumb, 'timestamp'> & { timestamp?: number }): void
+  constructor(options?: BreadcrumbTrailOptions)
+  configure(options: BreadcrumbTrailOptions): void  // merges options
+  isStarted(): boolean
+  start(): void   // installs event listeners (click, pushState, replaceState, popstate); idempotent, no-op without window
+  stop(): void    // removes listeners; restores history methods only if no one patched them after start()
+  add(input: Omit<Breadcrumb, 'timestamp'> & { timestamp?: number }): void  // runs beforeBreadcrumb
   get(): Breadcrumb[]  // returns a copy of the current state
   clear(): void        // empties the trail
 }
 ```
 
-El trail tiene un máximo de 20 entradas. Las más antiguas se descartan cuando se llena.
+The trail holds at most 20 entries. The oldest ones are dropped when it's full. Navigation breadcrumbs store only the `pathname` unless `includeSearch` / `includeHash` are enabled. A boundary reset does not clear the trail.
 
 ---
 
 ### `fingerprintError(error)`
 
-Hash DJB2 del nombre del error más sus primeras 3 líneas de stack.
+DJB2 hash (hex) of the error name, the normalized message and the first 3 normalized stack frames. Used by default by `ErrorBoundary` and `buildErrorContext`. See [How the fingerprint is computed](/guide/observability#how-the-fingerprint-is-computed).
 
 ```ts
 function fingerprintError(error: Error): string
+
+// Replaces urls, quoted strings, uuids, hex and numbers with <url>, <str>, <uuid>, <hex>, <num>
+function normalizeErrorMessage(message: string): string
+
+// Function names of the first frames (default 3), without paths, chunk hashes or line:column,
+// skipping react / react-dom / scheduler frames
+function normalizeStackFrames(stack: string | undefined, maxFrames?: number): string[]
 ```
+
+`normalizeErrorMessage` and `normalizeStackFrames` are exported from `react-rescuer/observability`.
 
 ---
 
@@ -270,7 +330,7 @@ function fingerprintError(error: Error): string
 
 ### `RetryManager<E extends Error = Error>`
 
-Orquesta reintentos a través de múltiples boundaries.
+Orchestrates retries across multiple boundaries.
 
 ```ts
 class RetryManager<E extends Error = Error> {
@@ -323,7 +383,7 @@ function createTestBoundary(options?: Partial<ErrorBoundaryProps>): {
 
 ### `installMatchers()`
 
-Extiende `expect` de vitest/jest con los matchers de react-rescuer. Llámalo una vez en el setup de tests.
+Extends vitest/jest `expect` with the react-rescuer matchers. Call it once in your test setup.
 
 ```ts
 function installMatchers(): void
@@ -331,8 +391,8 @@ function installMatchers(): void
 
 ### `toHaveCaughtError()`
 
-Pasa cuando el boundary capturó al menos un error.
+Passes when the boundary caught at least one error.
 
 ### `toHaveCaughtErrorMatching(pattern: string | RegExp)`
 
-Pasa cuando el mensaje del error capturado contiene el string o coincide con el RegExp.
+Passes when the caught error's message contains the string or matches the RegExp.

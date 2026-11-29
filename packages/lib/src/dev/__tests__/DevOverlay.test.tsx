@@ -13,7 +13,6 @@ test("renders error and breadcrumbs and calls resetError", () => {
     timestamp     : 1,
     sessionId     : "s",
     errorCount    : 1,
-    boundaryProps : { recovery: { maxRetries: 3 } },
   };
 
   const props: FallbackProps = {
@@ -23,7 +22,7 @@ test("renders error and breadcrumbs and calls resetError", () => {
     retryCount: 1,
   };
 
-  render(<DevOverlay {...props} />);
+  render(<DevOverlay {...props} maxRetries={3} />);
   // "boom" can appear both in the header and in the stack trace.
   expect(screen.getByText(/^Error: boom$/, { selector: "div" })).toBeInTheDocument();
   expect(screen.getByText(/breadcrumbs/)).toBeInTheDocument();
@@ -32,4 +31,20 @@ test("renders error and breadcrumbs and calls resetError", () => {
 
   fireEvent.click(screen.getByText("retry"));
   expect(resetError).toHaveBeenCalledTimes(1);
+});
+
+test("hides retries left when maxRetries is not provided", () => {
+  const error = new Error("boom");
+  const ctx: ErrorContext = {
+    error,
+    fingerprint   : "fp",
+    breadcrumbs   : [],
+    componentStack: "",
+    timestamp     : 1,
+    sessionId     : "s",
+    errorCount    : 1,
+  };
+
+  render(<DevOverlay error={error} errorContext={ctx} resetError={() => {}} retryCount={0} />);
+  expect(screen.queryByText(/retries left/)).not.toBeInTheDocument();
 });

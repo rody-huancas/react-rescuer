@@ -1,10 +1,10 @@
 # Testing
 
-`react-rescuer/testing` exporta helpers para testear error boundaries con vitest (y jest) sin boilerplate.
+`react-rescuer/testing` exports helpers for testing error boundaries with vitest (and jest) without boilerplate.
 
 ## Setup — `installMatchers`
 
-Llama a `installMatchers()` una sola vez en tu archivo de setup de tests. Extiende `expect` globalmente con los dos matchers personalizados:
+Call `installMatchers()` once in your test setup file. It extends `expect` globally with the two custom matchers:
 
 ```ts
 // vitest.setup.ts
@@ -13,7 +13,7 @@ import { installMatchers } from 'react-rescuer/testing'
 installMatchers()
 ```
 
-Regístralo en tu `vitest.config.ts`:
+Register it in your `vitest.config.ts`:
 
 ```ts
 // vitest.config.ts
@@ -30,7 +30,7 @@ export default defineConfig({
 
 ## `createTestBoundary`
 
-Crea un boundary preconfigurado con captores de estado. Devuelve cuatro utilidades:
+Creates a preconfigured boundary that records what it catches. Returns four utilities:
 
 ```ts
 import { createTestBoundary } from 'react-rescuer/testing'
@@ -39,14 +39,14 @@ const tb = createTestBoundary()
 //    ^-- { Boundary, getLastError, getLastContext, reset }
 ```
 
-| Campo | Tipo | Descripción |
+| Field | Type | Description |
 |---|---|---|
-| `Boundary` | `ComponentType` | Envuelve el árbol bajo test |
-| `getLastError()` | `() => Error \| null` | Último error capturado, o `null` si no hay ninguno |
-| `getLastContext()` | `() => ErrorContext \| null` | Último `ErrorContext` construido, o `null` |
-| `reset()` | `() => void` | Llama a `resetError()` en el boundary activo |
+| `Boundary` | `ComponentType` | Wraps the tree under test |
+| `getLastError()` | `() => Error \| null` | Last caught error, or `null` if there is none |
+| `getLastContext()` | `() => ErrorContext \| null` | Last built `ErrorContext`, or `null` |
+| `reset()` | `() => void` | Calls `resetError()` on the active boundary |
 
-## Test básico con matchers
+## Basic test with matchers
 
 ```tsx
 import { render, screen } from '@testing-library/react'
@@ -60,7 +60,7 @@ function Bomb(): never {
 }
 
 describe('ErrorBoundary', () => {
-  test('captura el error y lo expone por getLastError', () => {
+  test('catches the error and exposes it via getLastError', () => {
     const tb = createTestBoundary()
 
     render(
@@ -82,7 +82,7 @@ describe('ErrorBoundary', () => {
     expect(tb.getLastContext()?.sessionId).toMatch(/^rr_/)
   })
 
-  test('no captura nada cuando los children renderizan bien', () => {
+  test('catches nothing when children render fine', () => {
     const tb = createTestBoundary()
 
     render(
@@ -98,11 +98,11 @@ describe('ErrorBoundary', () => {
 })
 ```
 
-## Matchers disponibles
+## Available matchers
 
 ### `toHaveCaughtError()`
 
-Pasa cuando el boundary ha capturado al menos un error en su estado actual:
+Passes when the boundary has caught at least one error in its current state:
 
 ```ts
 expect(tb).toHaveCaughtError()        // there must be a caught error
@@ -111,7 +111,7 @@ expect(tb).not.toHaveCaughtError()    // there must be none
 
 ### `toHaveCaughtErrorMatching(pattern)`
 
-Pasa cuando el mensaje del error capturado coincide con el patrón:
+Passes when the caught error's message matches the pattern:
 
 ```ts
 expect(tb).toHaveCaughtErrorMatching('network')          // substring
@@ -119,12 +119,12 @@ expect(tb).toHaveCaughtErrorMatching(/5\d\d/)            // RegExp
 expect(tb).not.toHaveCaughtErrorMatching('auth')         // negation
 ```
 
-## Pasar opciones al boundary
+## Passing options to the boundary
 
-`createTestBoundary` acepta cualquier `Partial<ErrorBoundaryProps>`. Úsalo para testear recovery, callbacks, o cualquier prop:
+`createTestBoundary` accepts any `Partial<ErrorBoundaryProps>`. Use it to test recovery, callbacks, or any other prop:
 
 ```tsx
-test('llama onError con el contexto correcto', () => {
+test('calls onError with the correct context', () => {
   const onError = vi.fn()
 
   // The test boundary inherits all props you pass
@@ -145,7 +145,7 @@ test('llama onError con el contexto correcto', () => {
 })
 ```
 
-## Testear el reset
+## Testing reset
 
 ```tsx
 import { render, screen } from '@testing-library/react'
@@ -156,7 +156,7 @@ function MaybeThrow({ shouldThrow }: { shouldThrow: boolean }) {
   return <div>recovered</div>
 }
 
-test('se recupera después de reset', () => {
+test('recovers after reset', () => {
   const tb = createTestBoundary()
 
   // First render: throws
@@ -184,18 +184,29 @@ test('se recupera después de reset', () => {
 })
 ```
 
-## Testear con recovery
+## Testing with recovery
+
+Retries are scheduled automatically with `setTimeout`, so use fake timers and advance them. Don't call `tb.reset()` to simulate retries: it calls `resetError`, which is a manual reset (reason `'imperative'`) and sets `retryCount` back to `0`.
 
 ```tsx
-import { vi } from 'vitest'
+import { act, render } from '@testing-library/react'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-test('llama onMaxRetriesReached tras agotar reintentos', () => {
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+test('calls onMaxRetriesReached once after retries are exhausted', () => {
   const onMaxRetriesReached = vi.fn()
 
   const tb = createTestBoundary({
     recovery: {
-      maxRetries          : 2,
-      retryDelay          : 0,   // 0 ms so the test doesn't wait
+      maxRetries: 2,
+      retryDelay: 100,
       onMaxRetriesReached,
     },
   })
@@ -208,17 +219,18 @@ test('llama onMaxRetriesReached tras agotar reintentos', () => {
 
   expect(tb).toHaveCaughtError()
 
-  // Simulate the two retries
-  tb.reset() // attempt 1
-  tb.reset() // attempt 2
+  // Each automatic retry runs after retryDelay; advance one at a time
+  act(() => { vi.advanceTimersByTime(100) }) // retry 1 → throws again
+  act(() => { vi.advanceTimersByTime(100) }) // retry 2 → throws again, maxRetries reached
 
   expect(onMaxRetriesReached).toHaveBeenCalledTimes(1)
+  expect(tb).toHaveCaughtError() // the fallback stays visible
 })
 ```
 
-## TypeScript — tipado de los matchers
+## TypeScript — typing the matchers
 
-Los matchers personalizados no están en el `@types` de vitest por defecto. Añade la declaración de tipos en tu proyecto:
+The custom matchers aren't in vitest's `@types` by default. Add the type declaration to your project:
 
 ```ts
 // vitest.d.ts (or any .d.ts file included in tsconfig)

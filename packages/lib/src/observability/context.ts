@@ -14,7 +14,6 @@ export function buildErrorContext<E extends Error = Error>(
     sessionId      : string;
     errorCount     : number;
     retryCount     : number;
-    boundaryProps ?: unknown;
     getBreadcrumbs?: () => ErrorContext["breadcrumbs"];
     fingerprint   ?: (error: E) => string;
   },
@@ -33,9 +32,5 @@ export function buildErrorContext<E extends Error = Error>(
     errorCount    : options.errorCount,
   };
 
-  if (options.boundaryProps !== undefined) {
-	base.boundaryProps = options.boundaryProps;
-  }
-  
   return base;
 }

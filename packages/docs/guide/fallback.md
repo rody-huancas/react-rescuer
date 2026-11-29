@@ -1,10 +1,10 @@
 # Fallback UI
 
-`ErrorBoundary` acepta tres modos de fallback mutuamente excluyentes. Si se pasan varios, el orden de prioridad es `FallbackComponent` → `fallbackRender` → `fallback`.
+`ErrorBoundary` accepts three mutually exclusive fallback modes. If you pass more than one, the priority order is `FallbackComponent` → `fallbackRender` → `fallback`.
 
-## `fallback` — nodo estático
+## `fallback` — static node
 
-El modo más simple. Acepta cualquier `React.ReactNode`:
+The simplest mode. Accepts any `React.ReactNode`:
 
 ```tsx
 import { ErrorBoundary } from 'react-rescuer'
@@ -18,11 +18,11 @@ export function App() {
 }
 ```
 
-Úsalo cuando no necesites acceder al error ni a un botón de reset.
+Use it when you don't need access to the error or a reset button.
 
 ## `fallbackRender` — render prop
 
-Recibe [`FallbackProps`](#fallbackprops) y devuelve un nodo. Es el modo más flexible sin definir un componente separado:
+Receives [`FallbackProps`](#fallbackprops) and returns a node. It's the most flexible mode without defining a separate component:
 
 ```tsx
 import { ErrorBoundary } from 'react-rescuer'
@@ -51,9 +51,9 @@ import type { FallbackProps } from 'react-rescuer'
 </ErrorBoundary>
 ```
 
-## `FallbackComponent` — componente
+## `FallbackComponent` — component
 
-Mismas props que `fallbackRender`, pero como componente. Preferible cuando el fallback tiene sus propios hooks o estado local:
+Same props as `fallbackRender`, but as a component. Prefer it when the fallback has its own hooks or local state:
 
 ```tsx
 import { ErrorBoundary } from 'react-rescuer'
@@ -91,7 +91,7 @@ function ErrorFallback({ error, errorContext, resetError, retryCount }: Fallback
 
 ## `FallbackProps`
 
-Campos disponibles dentro de `fallbackRender` y `FallbackComponent`:
+Fields available inside `fallbackRender` and `FallbackComponent`:
 
 ```ts
 type FallbackProps<E extends Error = Error> = {
@@ -102,19 +102,21 @@ type FallbackProps<E extends Error = Error> = {
   // Includes fingerprint, breadcrumbs, sessionId, componentStack, etc.
   errorContext: ErrorContext
 
-  // Clears the error state and re-renders children.
-  // If the `recovery` prop is active, applies the retry logic instead.
+  // Clears the error state and re-renders children immediately (reset reason 'imperative').
+  // Cancels any pending automatic retry, does not count against `maxRetries`,
+  // and keeps working after retries are exhausted.
   resetError: () => void
 
-  // Number of automatic retries performed so far.
-  // Is 0 if the `recovery` prop is not used or no retries have occurred.
+  // Current automatic retry attempt when the `recovery` prop is used.
+  // Goes back to 0 after a successful retry or a manual reset.
+  // Is always 0 if the `recovery` prop is not used.
   retryCount: number
 }
 ```
 
-## Reset con `resetKeys`
+## Reset with `resetKeys`
 
-`resetKeys` acepta un array de valores. Cuando alguno cambia mientras el boundary está en estado de error, se reinicia automáticamente — sin que el usuario tenga que pulsar nada:
+`resetKeys` accepts an array of values. When any of them changes while the boundary is in the error state, it resets automatically — without the user having to click anything:
 
 ```tsx
 import { useState } from 'react'
@@ -148,11 +150,11 @@ export function App() {
 }
 ```
 
-Los valores en el array se comparan con `Object.is`. Puedes pasar cualquier primitivo, objeto o referencia.
+Values in the array are compared with `Object.is`. You can pass any primitive, object, or reference.
 
-## `onError` — reporte de errores
+## `onError` — error reporting
 
-Se llama una vez cada vez que el boundary captura un error. Recibe el error, el `React.ErrorInfo` y el [`ErrorContext`](/api/reference#errorcontext) completo:
+Called once every time the boundary catches an error. Receives the error, the `React.ErrorInfo`, and the full [`ErrorContext`](/api/reference#errorcontext):
 
 ```tsx
 <ErrorBoundary
@@ -176,9 +178,9 @@ Se llama una vez cada vez que el boundary captura un error. Recibe el error, el 
 </ErrorBoundary>
 ```
 
-## `onReset` — callback de reset
+## `onReset` — reset callback
 
-Se llama cada vez que el boundary se resetea, con la razón:
+Called every time the boundary resets, with the reason:
 
 ```tsx
 <ErrorBoundary
@@ -201,9 +203,60 @@ Se llama cada vez que el boundary se resetea, con la razón:
 </ErrorBoundary>
 ```
 
-## Narrowing del tipo de error
+What each `ResetReason` means:
 
-El genérico `E` en `ErrorBoundary<E>` y `FallbackProps<E>` te permite estrechar el tipo del error capturado:
+| Reason         | Triggered by                                                                                                   |
+| -------------- | -------------------------------------------------------------------------------------------------------------- |
+| `'retry'`      | An automatic retry: the boundary scheduled it after catching a recoverable error (`recovery` prop, `retryDelay`) |
+| `'imperative'` | A call to `resetError()`. Always immediate, does not count against `maxRetries`                                 |
+| `'resetKeys'`  | A value in `resetKeys` changed while the boundary was showing the fallback                                    |
+
+## Accessibility — `focusFallback`
+
+By default the fallback renders exactly as you pass it, with no extra DOM. Set `focusFallback` to make it accessible out of the box:
+
+```tsx
+<ErrorBoundary focusFallback fallback={<p>Something went wrong.</p>}>
+  <Page />
+</ErrorBoundary>
+```
+
+With `focusFallback`, the boundary:
+
+- wraps your fallback in `<div role="alert" tabIndex={-1}>`, so screen readers announce it as soon as it appears;
+- moves keyboard focus to that wrapper when the fallback appears, so focus isn't lost on an element that was just unmounted.
+
+```html
+<!-- rendered DOM with focusFallback -->
+<div role="alert" tabindex="-1">
+  <p>Something went wrong.</p>
+</div>
+```
+
+It works with all three fallback modes. It's opt-in because the wrapper changes your DOM (and styling selectors such as `.parent > p`). If you already handle focus and roles in your own fallback, leave it off.
+
+## DevOverlay and your fallback
+
+`ErrorBoundary` ships a built-in DevOverlay (error, stack, component tree, retries left, breadcrumbs). When it is shown, it replaces your fallback. The `devOverlay` prop decides at runtime:
+
+| `devOverlay`          | Behavior                                                    |
+| --------------------- | ----------------------------------------------------------- |
+| `true`                | Always show the overlay                                     |
+| `false`               | Never show it — your fallback is rendered                   |
+| `undefined` (default) | Show it only when `process.env.NODE_ENV === "development"` |
+
+```tsx
+// Keep your own fallback visible while developing (e.g. to style it)
+<ErrorBoundary devOverlay={false} fallback={<p>Something went wrong.</p>}>
+  <Page />
+</ErrorBoundary>
+```
+
+The DevOverlay always renders with `role="alert"`. `focusFallback` applies only to your fallback, not to the overlay.
+
+## Narrowing the error type
+
+The generic `E` in `ErrorBoundary<E>` and `FallbackProps<E>` lets you narrow the type of the caught error:
 
 ```tsx
 class NetworkError extends Error {
