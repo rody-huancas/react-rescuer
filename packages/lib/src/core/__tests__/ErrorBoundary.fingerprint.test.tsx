@@ -21,3 +21,20 @@ test("default context uses fingerprintError", () => {
 
   expect(fingerprints[0]).toBe(fingerprintError(thrown[thrown.length - 1] as Error));
 });
+
+test("the fingerprint prop still overrides the default", () => {
+  const fingerprints: string[] = [];
+
+  render(
+    <ErrorBoundary
+      devOverlay={false}
+      fallback={null}
+      fingerprint={(error) => `custom:${error.message}`}
+      onError={(_e, _i, ctx) => fingerprints.push(ctx.fingerprint)}
+    >
+      <Bomb />
+    </ErrorBoundary>,
+  );
+
+  expect(fingerprints[0]).toBe("custom:user 7 not found");
+});
