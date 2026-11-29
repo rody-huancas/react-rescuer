@@ -60,6 +60,9 @@ type ErrorBoundaryProps<E extends Error = Error> = {
       fingerprint   ?: (error: E) => string
     }
   ) => ErrorContext
+
+  // Accessibility: wrap the fallback in <div role="alert" tabIndex={-1}> and focus it
+  focusFallback?: boolean // default: false
 }
 ```
 
