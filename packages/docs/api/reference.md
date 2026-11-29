@@ -115,10 +115,6 @@ type ErrorContext = {
 }
 ```
 
-<!-- Removed from the type above:
-  boundaryProps?: unknown       // Boundary props snapshot (via buildErrorContext)
--->
-
 `ErrorContext` is plain, JSON-serializable data: no functions and no boundary props snapshot. `JSON.stringify` serializes `error` as `{}`; send its `name`, `message` and `stack` explicitly.
 
 ---
@@ -246,10 +242,6 @@ function buildErrorContext<E extends Error = Error>(
   }
 ): ErrorContext
 ```
-
-<!-- Removed from both `options` types above (contextBuilder and buildErrorContext):
-    boundaryProps ?: unknown
--->
 
 ---
 
