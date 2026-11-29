@@ -134,8 +134,6 @@ type ErrorContext = {
 };
 ```
 
-<!-- `fingerprint` comment above was: "stable hash across deploys" -->
-
 The fingerprint ignores ids, numbers, URLs, file paths, chunk hashes and line:column, so the same error groups together across reloads and rebuilds. In minified builds, function names in the stack can change between deploys; pass a custom `fingerprint` if you need it to stay stable across them.
 
 Auto-capture clicks and navigation events, then attach them to the boundary:
