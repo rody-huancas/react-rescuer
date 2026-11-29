@@ -4,6 +4,7 @@ import type { ErrorBoundaryProps, ErrorContext, FallbackProps, RecoveryStrategy,
 // Static import: the overlay is chosen at runtime, so it must always be in the bundle.
 import { DevOverlay } from "../dev/DevOverlay";
 import { startBreadcrumbTracking } from "../observability/breadcrumbs";
+import { fingerprintError } from "../observability/fingerprint";
 
 type ErrorBoundaryState<E extends Error> = {
   error       : E | null;
@@ -66,6 +67,8 @@ function safeComponentStack(stack: string | null | undefined) {
   return (stack ?? "").trim();
 }
 
+// Replaced by fingerprintError (single implementation shared with buildErrorContext).
+/*
 function defaultDjb2(input: string) {
   let hash = 5381;
 
@@ -82,6 +85,7 @@ function defaultFingerprint(error: Error) {
 
   return defaultDjb2(`${error.name}\n${lines}`);
 }
+*/
 
 function snapshotBoundaryProps(props: Record<string, unknown>) {
   const {
@@ -190,7 +194,7 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
       ? contextBuilder(error, errorInfo, builderOptions)
       : {
           error,
-          fingerprint   : (this.props.fingerprint?.(error) ?? defaultFingerprint(error)) as string,
+          fingerprint   : (this.props.fingerprint?.(error) ?? fingerprintError(error)) as string,
           breadcrumbs   : this.props.getBreadcrumbs?.() ?? [],
           componentStack: safeComponentStack(errorInfo.componentStack),
           timestamp     : Date.now(),
