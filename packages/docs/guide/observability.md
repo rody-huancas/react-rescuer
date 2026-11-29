@@ -208,6 +208,13 @@ The pieces are joined with `\n` and hashed with DJB2 (hex output).
 
 `normalizeErrorMessage(message)` and `normalizeStackFrames(stack, maxFrames?)` are exported from the same module if you want to reuse them in a custom `fingerprint`.
 
+**Limits:**
+
+- **Minified code** — frames keep the function name the browser reports. In minified production builds that name can be meaningless (`t`, `e`, `anonymous`), and the minifier may rename it between builds, so the fingerprint can change across deploys. Ship source maps to your monitoring tool, or pass a custom `fingerprint` (for example, name + normalized message only) if you need cross-deploy stability.
+- **Over-grouping** — because all numbers and quoted strings become placeholders, `Expected 2 arguments` and `Expected 3 arguments` share a fingerprint. Two different bugs with the same name, message shape and top frames also collide.
+- **Bundled React** — React frames are recognized by file name (`node_modules/react*`, `react-dom*`, `scheduler*`). If your bundler merges React into a generic chunk (e.g. `vendor-abc.js`), its frames aren't skipped.
+- **Non-standard stacks** — lines that don't look like V8 or Gecko frames are ignored.
+
 To override fingerprinting on a specific boundary, pass the `fingerprint` prop:
 
 ```tsx
