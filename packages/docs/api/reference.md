@@ -66,12 +66,6 @@ type ErrorBoundaryProps<E extends Error = Error> = {
 }
 ```
 
-<!-- Removed from the type above (never read by any code):
-  // Semantic hint (does not affect current behavior)
-  level  ?: 'page' | 'section' | 'component' // default: 'section'
-  isolate?: boolean                          // default: false
--->
-
 | Prop                | Type                                                    | Default     | Description                                                                                  |
 | ------------------- | ------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------- |
 | `fallback`          | `React.ReactNode`                                       | —           | Static fallback node                                                                         |
@@ -87,11 +81,6 @@ type ErrorBoundaryProps<E extends Error = Error> = {
 | `contextBuilder`    | `(error, errorInfo, options) => ErrorContext`           | —           | Replaces the default `ErrorContext` builder. When set, automatic breadcrumb capture starts on mount |
 | `breadcrumbOptions` | `BreadcrumbTrailOptions`                                | `{}`        | `includeSearch`, `includeHash` (both `false` by default) and `beforeBreadcrumb` for the shared trail. Applied on mount, only with `contextBuilder` |
 | `focusFallback`     | `boolean`                                               | `false`     | Wraps the fallback in `<div role="alert" tabIndex={-1}>` and focuses it when it appears. With `false`, the fallback renders with no extra DOM |
-
-<!-- Removed rows:
-| `level`             | `'page' \| 'section' \| 'component'`                    | `'section'` | Semantic hint                                                                                |
-| `isolate`           | `boolean`                                               | `false`     | Semantic hint                                                                                |
--->
 
 ---
 
@@ -202,16 +191,6 @@ type ResetReason =
   | 'imperative'  // resetError() called manually from the fallback
   | 'resetKeys'   // a value in resetKeys changed
   | 'retry'       // an automatic retry via the recovery prop
-```
--->
-
-<!--
----
-
-### `ErrorBoundaryLevel`
-
-```ts
-type ErrorBoundaryLevel = 'page' | 'section' | 'component'
 ```
 -->
 
