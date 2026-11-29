@@ -1,5 +1,8 @@
+import type * as React from "react";
+import { useEffect } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ErrorBoundary } from "../../core/ErrorBoundary";
+import type { ErrorContext, FallbackProps } from "../../core/types";
 import { useErrorBoundary } from "../useErrorBoundary";
 
 function HookThrower() {
@@ -24,4 +27,53 @@ test("showBoundary throws into nearest boundary", () => {
 
   fireEvent.click(screen.getByText("trigger"));
   expect(screen.getByText("fallback")).toBeInTheDocument();
+});
+
+type OnError = (error: Error, info: React.ErrorInfo, context: ErrorContext) => void;
+
+const renderFallback = ({ error, resetError }: FallbackProps) => (
+  <div>
+    <p>caught: {error.message}</p>
+    <button type="button" onClick={resetError}>
+      reset
+    </button>
+  </div>
+);
+
+const Trigger = ({ value, async = false }: { value: unknown; async?: boolean }) => {
+  const { showBoundary } = useErrorBoundary();
+
+  const onClick = async (): Promise<void> => {
+    if (async) await Promise.resolve();
+    showBoundary(value as Error);
+  };
+
+  return (
+    <button type="button" onClick={() => void onClick()}>
+      trigger
+    </button>
+  );
+};
+
+const renderWithBoundary = (value: unknown, async = false) => {
+  const onError = vi.fn<OnError>();
+
+  render(
+    <ErrorBoundary devOverlay={false} fallbackRender={renderFallback} onError={onError}>
+      <Trigger value={value} async={async} />
+    </ErrorBoundary>,
+  );
+
+  return { onError };
+};
+
+test("an error shown from a click handler is caught by the boundary", () => {
+  const error = new Error("from click");
+  const { onError } = renderWithBoundary(error);
+
+  fireEvent.click(screen.getByText("trigger"));
+
+  expect(screen.getByText("caught: from click")).toBeInTheDocument();
+  expect(onError).toHaveBeenCalledTimes(1);
+  expect(onError.mock.calls[0]?.[0]).toBe(error);
 });
