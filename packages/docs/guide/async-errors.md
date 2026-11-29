@@ -23,8 +23,8 @@ function BadExample() {
 import { useErrorBoundary } from 'react-rescuer/hooks'
 
 function SaveButton() {
-  // showBoundary queues the error into React state.
-  // On the next render, the component throws and the boundary catches it.
+  // showBoundary schedules a state update that throws during the next render,
+  // where the nearest boundary catches it.
   const { showBoundary } = useErrorBoundary()
 
   const handleClick = async () => {
