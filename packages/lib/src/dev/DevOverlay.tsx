@@ -17,18 +17,6 @@ function filterStack(stack: string | undefined) {
     .join("\n");
 }
 
-// maxRetries now comes as a prop from ErrorBoundary instead of errorContext.boundaryProps.
-// function getMaxRetries(boundaryProps: unknown): number | null {
-//   if (!boundaryProps || typeof boundaryProps !== "object") return null;
-//
-//   const r = (boundaryProps as Record<string, unknown>).recovery;
-//
-//   if (!r || typeof r !== "object") return null;
-//
-//   const max = (r as Record<string, unknown>).maxRetries;
-//   return typeof max === "number" && Number.isFinite(max) ? max : null;
-// }
-
 export type DevOverlayProps<E extends Error = Error> = FallbackProps<E> & {
   // From the boundary's `recovery` prop; undefined when recovery is not configured.
   maxRetries?: number | undefined;
@@ -43,10 +31,6 @@ export function DevOverlay<E extends Error = Error>(props: DevOverlayProps<E>) {
 
   const cleanedStack = useMemo(() => filterStack(error.stack), [error.stack]);
 
-  // const maxRetries = useMemo(
-  //   () => getMaxRetries(errorContext.boundaryProps),
-  //   [errorContext.boundaryProps],
-  // );
   const maxRetries = toFiniteOrNull(props.maxRetries);
   const remaining = maxRetries == null ? null : Math.max(0, maxRetries - retryCount);
 
