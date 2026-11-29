@@ -65,16 +65,6 @@ Without `contextBuilder`, `ErrorBoundary` still builds a basic `ErrorContext` (w
 
 ## Breadcrumbs — automatic capture
 
-<!--
-The first call to `buildErrorContext` or `getBreadcrumbTrail()` starts the `BreadcrumbTrail` singleton, which listens for:
-
-| Type | Event | Captured data |
-|---|---|---|
-| `click` | Any click in the DOM | Element selector (`tag#id.class`), `(x, y)` coordinates |
-| `navigation` | `pushState`, `replaceState`, `popstate` | Full URL at navigation time |
-| `custom` | Manual `addBreadcrumb()` | Whatever you define |
--->
-
 Automatic capture starts when the first `ErrorBoundary` with a `contextBuilder` mounts, so the first error already includes the actions that led to it. Calling `getBreadcrumbTrail()`, `addBreadcrumb()`, or `configureBreadcrumbs()` also starts it. Boundaries without `contextBuilder` patch nothing and add no listeners. Starting is idempotent and does nothing during SSR (no `window`).
 
 The shared `BreadcrumbTrail` listens for:
@@ -265,20 +255,6 @@ trail.start() // installs listeners (click, pushState, replaceState, popstate)
 ```
 
 ## Resetting breadcrumbs
-
-<!--
-Breadcrumbs are cleared automatically whenever any boundary resets. The boundary dispatches the `react-rescuer:reset` DOM event, which the singleton listens to.
-
-You can also clear it manually:
-
-```ts
-// via the trail API
-getBreadcrumbTrail().clear()
-
-// via the DOM event (useful if you don't have direct access to the trail)
-window.dispatchEvent(new CustomEvent('react-rescuer:reset'))
-```
--->
 
 Resetting a boundary does **not** clear the trail: it is shared by the whole app, and clearing it would erase the context other boundaries need. It's already a circular buffer of 20 entries, so it never grows unbounded. Boundaries still dispatch the `react-rescuer:reset` DOM event on reset, but the trail no longer listens to it.
 
