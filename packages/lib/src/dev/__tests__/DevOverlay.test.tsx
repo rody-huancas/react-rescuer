@@ -34,3 +34,19 @@ test("renders error and breadcrumbs and calls resetError", () => {
   fireEvent.click(screen.getByText("retry"));
   expect(resetError).toHaveBeenCalledTimes(1);
 });
+
+test("hides retries left when maxRetries is not provided", () => {
+  const error = new Error("boom");
+  const ctx: ErrorContext = {
+    error,
+    fingerprint   : "fp",
+    breadcrumbs   : [],
+    componentStack: "",
+    timestamp     : 1,
+    sessionId     : "s",
+    errorCount    : 1,
+  };
+
+  render(<DevOverlay error={error} errorContext={ctx} resetError={() => {}} retryCount={0} />);
+  expect(screen.queryByText(/retries left/)).not.toBeInTheDocument();
+});
