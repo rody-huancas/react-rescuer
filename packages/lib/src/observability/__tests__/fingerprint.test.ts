@@ -69,3 +69,50 @@ describe("message normalization", () => {
     expect(normalizeErrorMessage("can't load 'avatar'")).toBe("can't load <str>");
   });
 });
+
+describe("stack normalization", () => {
+  test("stacks that differ only in path, chunk hash and line:column match", () => {
+    const e1 = makeError("TypeError", "boom", v8Stack("boom", [
+      "renderCart (http://localhost:5173/assets/index-a1b2c3.js:120:15)",
+      "http://localhost:5173/assets/vendor-ffee99.js:4:2",
+      "Object.onClick (http://localhost:5173/assets/index-a1b2c3.js:88:3)",
+    ]));
+    const e2 = makeError("TypeError", "boom", v8Stack("boom", [
+      "renderCart (https://cdn.example.com/static/js/main.9f8e7d.chunk.js:1:48213)",
+      "https://cdn.example.com/static/js/vendors.0c1d2e.chunk.js:2:991",
+      "Object.onClick (https://cdn.example.com/static/js/main.9f8e7d.chunk.js:1:50112)",
+    ]));
+
+    expect(fingerprintError(e1)).toBe(fingerprintError(e2));
+    expect(normalizeStackFrames(e1.stack)).toEqual(["renderCart", "anonymous", "Object.onClick"]);
+  });
+
+  test("skips react, react-dom and scheduler frames", () => {
+    const stack = v8Stack("boom", [
+      "renderWithHooks (http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=1a2b:5123:22)",
+      "workLoop (http://localhost:5173/node_modules/scheduler/cjs/scheduler.development.js:200:3)",
+      "useState (http://localhost:5173/node_modules/react/cjs/react.development.js:1:1)",
+      "ProductList (http://localhost:5173/src/ProductList.tsx:14:9)",
+      "async loadData (http://localhost:5173/src/api.ts:3:1)",
+      "new Store (http://localhost:5173/src/store.ts:8:1)",
+      "extra (http://localhost:5173/src/extra.ts:1:1)",
+    ]);
+
+    expect(normalizeStackFrames(stack)).toEqual(["ProductList", "loadData", "Store"]);
+  });
+
+  test("does not treat react-rescuer as a react internal", () => {
+    const stack = v8Stack("boom", ["Boundary (http://localhost/node_modules/react-rescuer/dist/index.js:1:1)"]);
+    expect(normalizeStackFrames(stack)).toEqual(["Boundary"]);
+  });
+
+  test("parses Gecko / WebKit stacks", () => {
+    const stack = [
+      "renderCart@http://localhost:5173/assets/index-a1b2c3.js:120:15",
+      "@http://localhost:5173/assets/index-a1b2c3.js:4:2",
+      "dispatch@http://localhost:5173/node_modules/react-dom/cjs/react-dom.development.js:1:1",
+    ].join("\n");
+
+    expect(normalizeStackFrames(stack)).toEqual(["renderCart", "anonymous"]);
+  });
+});
