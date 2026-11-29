@@ -77,3 +77,20 @@ test("an error shown from a click handler is caught by the boundary", () => {
   expect(onError).toHaveBeenCalledTimes(1);
   expect(onError.mock.calls[0]?.[0]).toBe(error);
 });
+
+test("the same error object is caught again after a reset", () => {
+  const error = new Error("same object");
+  const { onError } = renderWithBoundary(error);
+
+  fireEvent.click(screen.getByText("trigger"));
+  expect(screen.getByText("caught: same object")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByText("reset"));
+  expect(screen.getByText("trigger")).toBeInTheDocument();
+
+  fireEvent.click(screen.getByText("trigger"));
+  expect(screen.getByText("caught: same object")).toBeInTheDocument();
+
+  expect(onError).toHaveBeenCalledTimes(2);
+  expect(onError.mock.calls[1]?.[0]).toBe(error);
+});
