@@ -354,7 +354,8 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
     if (showDevOverlay) {
       return (
         <ErrorContextContext.Provider value={errorContext}>
-          <DevOverlay {...fallbackProps} />
+          {/* <DevOverlay {...fallbackProps} /> */}
+          <DevOverlay {...fallbackProps} maxRetries={this.props.recovery?.maxRetries} />
         </ErrorContextContext.Provider>
       );
     }
