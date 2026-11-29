@@ -227,7 +227,7 @@ To override fingerprinting on a specific boundary, pass the `fingerprint` prop:
 </ErrorBoundary>
 ```
 
-The `fingerprint` prop is honored by both the default contextBuilder and `buildErrorContext`.
+The `fingerprint` prop is honored by both the default contextBuilder and `buildErrorContext`, and replaces the whole algorithm above.
 
 ## `getBreadcrumbTrail` — direct access to the singleton
 
