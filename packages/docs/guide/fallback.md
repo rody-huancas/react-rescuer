@@ -273,6 +273,8 @@ It works with all three fallback modes. It's opt-in because the wrapper changes 
 </ErrorBoundary>
 ```
 
+The DevOverlay always renders with `role="alert"`. `focusFallback` applies only to your fallback, not to the overlay.
+
 ## Narrowing the error type
 
 The generic `E` in `ErrorBoundary<E>` and `FallbackProps<E>` lets you narrow the type of the caught error:
