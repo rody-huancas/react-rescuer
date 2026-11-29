@@ -35,19 +35,9 @@ type ErrorContext = {
 }
 ```
 
-<!-- Removed from the type above:
-  // Snapshot of the boundary's props (excludes children and fallback props).
-  // Only present when using buildErrorContext as contextBuilder.
-  boundaryProps?: unknown
--->
-
 `ErrorContext` is plain data, safe to send as is: `JSON.stringify(ctx)` never throws and the context holds no functions and no boundary props (so no `resetKeys` values or callbacks leak to your backend). `error` is the original `Error` object, and `JSON.stringify` turns it into `{}`, so send `error.name`, `error.message` and `error.stack` explicitly if you need them.
 
 ## `buildErrorContext` — full observability in one line
-
-<!--
-Pass it as `contextBuilder` to enable automatic breadcrumbs, fingerprinting, and `boundaryProps` capture:
--->
 
 Pass it as `contextBuilder` to enable automatic breadcrumbs and fingerprinting:
 
@@ -323,10 +313,5 @@ const myContextBuilder: NonNullable<ErrorBoundaryProps['contextBuilder']> = (
   <Page />
 </ErrorBoundary>
 ```
-
-<!-- Removed from the example above:
-  { sessionId, errorCount, retryCount, boundaryProps, getBreadcrumbs, fingerprint }
-  // boundaryProps is available if you want to include it
--->
 
 Return plain, serializable data from a custom builder: the context is meant to be sent to a backend as JSON.
