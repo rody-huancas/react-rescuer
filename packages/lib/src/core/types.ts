@@ -1,7 +1,5 @@
 import type React from "react";
 
-// Removed with the unused `level` prop.
-// export type ErrorBoundaryLevel = "page"  | "section"    | "component";
 export type BreadcrumbType     = "click" | "navigation" | "custom";
 
 export type Breadcrumb = {
@@ -54,9 +52,6 @@ export type ResetReason = "imperative" | "resetKeys" | "retry";
 export type ErrorBoundaryProps<E extends Error = Error> = {
   children: React.ReactNode;
 
-  // Removed: declared but never read by any code.
-  // level    ?: ErrorBoundaryLevel;
-  // isolate  ?: boolean;
   resetKeys?: unknown[];
 
   /**
