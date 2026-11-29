@@ -201,6 +201,7 @@ type ResetReason =
 ```
 -->
 
+<!--
 ---
 
 ### `ErrorBoundaryLevel`
@@ -208,6 +209,7 @@ type ResetReason =
 ```ts
 type ErrorBoundaryLevel = 'page' | 'section' | 'component'
 ```
+-->
 
 ---
 
