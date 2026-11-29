@@ -29,8 +29,6 @@ export type ErrorContext = {
   timestamp      : number;
   sessionId      : string;
   errorCount     : number;
-  // Removed: leaked resetKeys data and held non-serializable functions.
-  // boundaryProps ?: unknown;
 };
 
 export type FallbackProps<E extends Error = Error> = {
@@ -97,7 +95,6 @@ export type ErrorBoundaryProps<E extends Error = Error> = {
       sessionId      : string;
       errorCount     : number;
       retryCount     : number;
-      // boundaryProps ?: unknown;
       getBreadcrumbs?: () => Breadcrumb[];
       fingerprint   ?: (error: E) => string;
     },
