@@ -14,8 +14,6 @@ type ErrorBoundaryState<E extends Error> = {
   errorCount  : number;
 };
 
-// declare function require(id: string): unknown;
-
 declare const process:
   | undefined
   | {
@@ -365,31 +363,6 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
         </ErrorContextContext.Provider>
       );
     }
-
-    /*
-    const nodeEnv = process?.env?.NODE_ENV ?? "production";
-    if (nodeEnv === "development") {
-      // Rule: conditional import via require
-      let DevOverlay: React.ComponentType<FallbackProps<E>> | null = null;
-      try {
-        DevOverlay = (
-          require("../dev/DevOverlay") as {
-            DevOverlay: React.ComponentType<FallbackProps<E>>;
-          }
-        ).DevOverlay;
-      } catch {
-        DevOverlay = null;
-      }
-
-      if (DevOverlay) {
-        return (
-          <ErrorContextContext.Provider value={errorContext}>
-            <DevOverlay {...fallbackProps} />
-          </ErrorContextContext.Provider>
-        );
-      }
-    }
-    */
 
     const { FallbackComponent, fallbackRender, fallback } = this.props;
 
