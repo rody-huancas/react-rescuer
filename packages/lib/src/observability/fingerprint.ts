@@ -8,13 +8,6 @@ function djb2(input: string) {
   return (hash >>> 0).toString(16);
 }
 
-// export function fingerprintError(error: Error) {
-//   const stack = typeof error.stack === "string" ? error.stack : "";
-//   const lines = stack.split("\n").slice(0, 3).join("\n");
-//
-//   return djb2(`${error.name}\n${lines}`);
-// }
-
 const MAX_FRAMES = 3;
 
 // Order matters: URLs and quoted strings may contain uuids, hex and numbers.
