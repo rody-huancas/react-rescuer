@@ -25,7 +25,6 @@ export type DevOverlayProps<E extends Error = Error> = FallbackProps<E> & {
 const toFiniteOrNull = (value: number | undefined): number | null =>
   typeof value === "number" && Number.isFinite(value) ? value : null;
 
-// export function DevOverlay<E extends Error = Error>(props: FallbackProps<E>) {
 export function DevOverlay<E extends Error = Error>(props: DevOverlayProps<E>) {
   const { error, errorContext, retryCount, resetError } = props;
 
