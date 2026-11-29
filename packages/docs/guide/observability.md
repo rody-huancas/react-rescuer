@@ -308,7 +308,7 @@ import type { ErrorBoundaryProps } from 'react-rescuer'
 const myContextBuilder: NonNullable<ErrorBoundaryProps['contextBuilder']> = (
   error,
   info,
-  { sessionId, errorCount, retryCount, boundaryProps, getBreadcrumbs, fingerprint }
+  { sessionId, errorCount, retryCount, getBreadcrumbs, fingerprint }
 ) => ({
   error,
   fingerprint   : fingerprint?.(error) ?? myHashFn(error),
@@ -317,10 +317,16 @@ const myContextBuilder: NonNullable<ErrorBoundaryProps['contextBuilder']> = (
   sessionId,
   errorCount,
   timestamp     : Date.now(),
-  // boundaryProps is available if you want to include it
 })
 
 <ErrorBoundary contextBuilder={myContextBuilder} fallback={<p>Error</p>}>
   <Page />
 </ErrorBoundary>
 ```
+
+<!-- Removed from the example above:
+  { sessionId, errorCount, retryCount, boundaryProps, getBreadcrumbs, fingerprint }
+  // boundaryProps is available if you want to include it
+-->
+
+Return plain, serializable data from a custom builder: the context is meant to be sent to a backend as JSON.
