@@ -64,13 +64,6 @@ export class BreadcrumbTrail {
     });
   };
 
-  // private onPopState = () => {
-  //   this.add({
-  //     type   : "navigation",
-  //     message: `${location.pathname}${location.search}${location.hash}`,
-  //   });
-  // };
-
   private recordNavigation = (): void => {
     this.add({ type: "navigation", message: formatLocation(this.options) });
   };
@@ -79,49 +72,11 @@ export class BreadcrumbTrail {
     this.recordNavigation();
   };
 
-  // Resetting one boundary must not wipe the app-wide trail (it is already capped at `max`).
-  // private onReset = () => {
-  //   this.clear();
-  // };
-
   private originalPushState   : HistoryMethod | null = null;
   private originalReplaceState: HistoryMethod | null = null;
   // Our wrappers, so stop() only restores history methods nobody re-patched after us.
   private patchedPushState    : HistoryMethod | null = null;
   private patchedReplaceState : HistoryMethod | null = null;
-
-  /*
-  start() {
-    if (this.started) return;
-    this.started = true;
-    if (typeof window === "undefined") return;
-
-    window.addEventListener("click", this.onClick, true);
-    window.addEventListener("popstate", this.onPopState);
-    window.addEventListener("react-rescuer:reset", this.onReset as EventListener);
-
-    this.originalPushState    = history.pushState.bind(history);
-    this.originalReplaceState = history.replaceState.bind(history);
-
-    const trail = this;
-
-    history.pushState = ((...args: Parameters<History["pushState"]>) => {
-      trail.originalPushState?.(...args);
-      trail.add({
-        type   : "navigation",
-        message: `${location.pathname}${location.search}${location.hash}`,
-      });
-    }) as History["pushState"];
-
-    history.replaceState = ((...args: Parameters<History["replaceState"]>) => {
-      trail.originalReplaceState?.(...args);
-      trail.add({
-        type   : "navigation",
-        message: `${location.pathname}${location.search}${location.hash}`,
-      });
-    }) as History["replaceState"];
-  }
-  */
 
   private wrapHistoryMethod = (
     original : HistoryMethod,
@@ -160,24 +115,6 @@ export class BreadcrumbTrail {
     history.replaceState = this.patchedReplaceState;
   };
 
-  /*
-  stop() {
-    if (!this.started) return;
-    this.started = false;
-    if (typeof window === "undefined") return;
-
-    window.removeEventListener("click", this.onClick, true);
-    window.removeEventListener("popstate", this.onPopState);
-    window.removeEventListener("react-rescuer:reset", this.onReset as EventListener);
-
-    if (this.originalPushState) history.pushState = this.originalPushState;
-    if (this.originalReplaceState) history.replaceState = this.originalReplaceState;
-
-    this.originalPushState = null;
-    this.originalReplaceState = null;
-  }
-  */
-
   stop = (): void => {
     if (!this.started) return;
     this.started = false;
@@ -199,25 +136,6 @@ export class BreadcrumbTrail {
     this.patchedPushState     = null;
     this.patchedReplaceState  = null;
   };
-
-  /*
-  add(input: BreadcrumbInput) {
-    const breadcrumb: Breadcrumb = {
-      type     : isBreadcrumbType(input.type) ? input.type: "custom",
-      timestamp: input.timestamp ?? now(),
-    };
-
-	if (input.message !== undefined) {
-	  breadcrumb.message = input.message;
-	}
-
-    if (input.data !== undefined) {
-	  breadcrumb.data = input.data;
-	}
-
-    pushWithLimit(this.items, breadcrumb, this.max);
-  }
-  */
 
   add = (input: BreadcrumbInput): void => {
     const breadcrumb: Breadcrumb = {
@@ -253,16 +171,6 @@ export class BreadcrumbTrail {
     this.items = [];
   }
 }
-
-// let singleton: BreadcrumbTrail | null = null;
-
-// export function getBreadcrumbTrail() {
-//   if (!singleton) {
-//     singleton = new BreadcrumbTrail();
-//     singleton.start();
-//   }
-//   return singleton;
-// }
 
 // Shared on globalThis: each entry point bundles its own copy of this module,
 // and the core entry must start the same trail that `react-rescuer/observability` reads.
@@ -302,10 +210,6 @@ export const startBreadcrumbTracking = (options?: BreadcrumbTrailOptions): void 
 export const configureBreadcrumbs = (options: BreadcrumbTrailOptions): void => {
   getBreadcrumbTrail().configure(options);
 };
-
-// export function addBreadcrumb(input: BreadcrumbInput) {
-//   getBreadcrumbTrail().add(input);
-// }
 
 export const addBreadcrumb = (input: BreadcrumbInput): void => {
   getBreadcrumbTrail().add(input);
