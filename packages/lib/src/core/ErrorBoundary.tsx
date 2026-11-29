@@ -116,10 +116,11 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
   ErrorBoundaryProps<E>,
   ErrorBoundaryState<E>
 > {
-  static defaultProps: Partial<ErrorBoundaryProps> = {
-    level  : "section",
-    isolate: false,
-  };
+  // Only held the removed `level` / `isolate` defaults.
+  // static defaultProps: Partial<ErrorBoundaryProps> = {
+  //   level  : "section",
+  //   isolate: false,
+  // };
 
   state: ErrorBoundaryState<E> = {
     error       : null,
