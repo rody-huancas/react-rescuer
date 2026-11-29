@@ -116,3 +116,21 @@ describe("stack normalization", () => {
     expect(normalizeStackFrames(stack)).toEqual(["renderCart", "anonymous"]);
   });
 });
+
+describe("distinct errors", () => {
+  const frames = ["loadUser (http://app/main.js:10:5)"];
+
+  test("different name gives a different fingerprint", () => {
+    const e1 = makeError("TypeError", "boom", v8Stack("boom", frames));
+    const e2 = makeError("RangeError", "boom", v8Stack("boom", frames));
+
+    expect(fingerprintError(e1)).not.toBe(fingerprintError(e2));
+  });
+
+  test("different base message gives a different fingerprint", () => {
+    const e1 = makeError("TypeError", "user 1 not found", v8Stack("user 1 not found", frames));
+    const e2 = makeError("TypeError", "user 1 is locked", v8Stack("user 1 is locked", frames));
+
+    expect(fingerprintError(e1)).not.toBe(fingerprintError(e2));
+  });
+});
