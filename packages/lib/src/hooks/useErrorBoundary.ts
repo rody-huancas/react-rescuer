@@ -1,28 +1,4 @@
-// import { useEffect, useMemo, useState } from "react";
 import { useCallback, useMemo, useState } from "react";
-
-// export function useErrorBoundary<E extends Error = Error>(): {
-//   showBoundary: (error: E) => void;
-// } {
-//   const [error, setError] = useState<E | null>(null);
-//   const [shouldThrow, setShouldThrow] = useState<boolean>(false);
-//
-//   useEffect(() => {
-//     if (error) setShouldThrow(true);
-//   }, [error]);
-//
-//   if (shouldThrow && error) throw error;
-//
-//   return useMemo(
-//     () => ({
-//       showBoundary(nextError: E) {
-//         setShouldThrow(false);
-//         setError(nextError);
-//       },
-//     }),
-//     [],
-//   );
-// }
 
 const toError = (value: unknown): Error =>
   value instanceof Error ? value : new Error(String(value));
