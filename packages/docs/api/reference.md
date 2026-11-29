@@ -352,11 +352,28 @@ The trail holds at most 20 entries. The oldest ones are dropped when it's full. 
 
 ### `fingerprintError(error)`
 
+<!--
 DJB2 hash of the error name plus the first 3 lines of its stack.
 
 ```ts
 function fingerprintError(error: Error): string
 ```
+-->
+
+DJB2 hash (hex) of the error name, the normalized message and the first 3 normalized stack frames. Used by default by `ErrorBoundary` and `buildErrorContext`. See [How the fingerprint is computed](/guide/observability#how-the-fingerprint-is-computed).
+
+```ts
+function fingerprintError(error: Error): string
+
+// Replaces urls, quoted strings, uuids, hex and numbers with <url>, <str>, <uuid>, <hex>, <num>
+function normalizeErrorMessage(message: string): string
+
+// Function names of the first frames (default 3), without paths, chunk hashes or line:column,
+// skipping react / react-dom / scheduler frames
+function normalizeStackFrames(stack: string | undefined, maxFrames?: number): string[]
+```
+
+`normalizeErrorMessage` and `normalizeStackFrames` are exported from `react-rescuer/observability`.
 
 ---
 
