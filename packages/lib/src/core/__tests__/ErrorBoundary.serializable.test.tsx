@@ -95,3 +95,14 @@ describe.each([
     });
   });
 });
+
+test("DevOverlay still shows retries left from the boundary's recovery prop", () => {
+  render(
+    <ErrorBoundary devOverlay recovery={{ maxRetries: 3, retryDelay: 60_000 }}>
+      <Bomb />
+    </ErrorBoundary>,
+  );
+
+  // The first automatic retry is already scheduled (retryCount 1).
+  expect(screen.getByText(/retries left: 2/)).toBeInTheDocument();
+});
