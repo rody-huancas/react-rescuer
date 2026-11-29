@@ -52,6 +52,7 @@ export function DevOverlay<E extends Error = Error>(props: DevOverlayProps<E>) {
 
   return (
     <div
+      role="alert"
       style={{
         fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
         padding: 16,
