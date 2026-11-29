@@ -303,18 +303,6 @@ class BreadcrumbTrail {
 }
 ```
 
-<!--
-```ts
-class BreadcrumbTrail {
-  start(): void   // installs event listeners (click, pushState, replaceState, popstate)
-  stop(): void    // removes all event listeners
-  add(input: Omit<Breadcrumb, 'timestamp'> & { timestamp?: number }): void
-  get(): Breadcrumb[]  // returns a copy of the current state
-  clear(): void        // empties the trail
-}
-```
--->
-
 The trail holds at most 20 entries. The oldest ones are dropped when it's full. Navigation breadcrumbs store only the `pathname` unless `includeSearch` / `includeHash` are enabled. A boundary reset does not clear the trail.
 
 ---
