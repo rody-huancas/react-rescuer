@@ -94,3 +94,12 @@ test("the same error object is caught again after a reset", () => {
   expect(onError).toHaveBeenCalledTimes(2);
   expect(onError.mock.calls[1]?.[0]).toBe(error);
 });
+
+test("works from async code after an await", async () => {
+  const { onError } = renderWithBoundary(new Error("after await"), true);
+
+  fireEvent.click(screen.getByText("trigger"));
+
+  expect(await screen.findByText("caught: after await")).toBeInTheDocument();
+  expect(onError).toHaveBeenCalledTimes(1);
+});
