@@ -134,7 +134,7 @@ Every error gives you a structured `ErrorContext` out of the box:
 ```ts
 type ErrorContext = {
   error: Error;
-  fingerprint: string; // stable hash across deploys
+  fingerprint: string; // groups the same error: name + normalized message + top stack frames
   breadcrumbs: Breadcrumb[]; // last 20 user actions before the crash
   componentStack: string;
   sessionId: string;
