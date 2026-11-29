@@ -1,0 +1,46 @@
+import { render, screen } from "@testing-library/react";
+import { ErrorBoundary } from "../ErrorBoundary";
+import type { ErrorBoundaryProps, FallbackProps } from "../types";
+import { DevOverlay } from "../../dev/DevOverlay";
+
+const Bomb = ({ explode = true }: { explode?: boolean }) => {
+  if (explode) throw new Error("boom");
+  return <button type="button">ok</button>;
+};
+
+const Fallback = ({ error }: FallbackProps) => <p>oops: {error.message}</p>;
+
+type FallbackMode = Pick<ErrorBoundaryProps, "fallback" | "fallbackRender" | "FallbackComponent">;
+
+const modes: [string, FallbackMode][] = [
+  ["fallback", { fallback: <p>oops: boom</p> }],
+  ["fallbackRender", { fallbackRender: (props) => <Fallback {...props} /> }],
+  ["FallbackComponent", { FallbackComponent: Fallback }],
+];
+
+describe.each(modes)("focusFallback with %s", (_label, mode) => {
+  test("wraps the fallback in role=alert and focuses it", () => {
+    render(
+      <ErrorBoundary devOverlay={false} focusFallback {...mode}>
+        <Bomb />
+      </ErrorBoundary>,
+    );
+
+    const alert = screen.getByRole("alert");
+    expect(alert.tagName).toBe("DIV");
+    expect(alert).toHaveAttribute("tabindex", "-1");
+    expect(alert).toContainElement(screen.getByText("oops: boom"));
+    expect(document.activeElement).toBe(alert);
+  });
+
+  test("without focusFallback renders the fallback with no extra wrapper", () => {
+    const { container } = render(
+      <ErrorBoundary devOverlay={false} {...mode}>
+        <Bomb />
+      </ErrorBoundary>,
+    );
+
+    expect(container.innerHTML).toBe("<p>oops: boom</p>");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+});
