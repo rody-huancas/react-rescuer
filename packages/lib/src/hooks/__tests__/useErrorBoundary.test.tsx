@@ -150,3 +150,18 @@ test("throws during the next render, without committing an extra render first", 
   expect(screen.getByText("caught: single render")).toBeInTheDocument();
   expect(commitsAfterClick).toBe(0);
 });
+
+test("showBoundary keeps a stable identity across renders", () => {
+  const seen = new Set<unknown>();
+
+  const Probe = ({ tick }: { tick: number }) => {
+    const { showBoundary } = useErrorBoundary();
+    seen.add(showBoundary);
+    return <span>tick {tick}</span>;
+  };
+
+  const { rerender } = render(<Probe tick={0} />);
+  rerender(<Probe tick={1} />);
+
+  expect(seen.size).toBe(1);
+});
