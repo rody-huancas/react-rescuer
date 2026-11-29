@@ -159,6 +159,9 @@ export class ErrorBoundary<E extends Error = Error> extends React.Component<
       this.scheduleRetrySuccessCheck();
     }
 
+    // The fallback just appeared (the ref is only set when focusFallback wraps it).
+    if (!prevState.error && this.state.error) this.fallbackRef.current?.focus();
+
     if (!this.state.error) return;
 
     const prevKeys = prevProps.resetKeys;
